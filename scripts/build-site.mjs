@@ -1,5 +1,5 @@
 import { access, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 import { requiredPublicSitePaths } from './public-site-paths.mjs';
 import { assertInsideWorkspace, basePath, root } from './shared.mjs';
 
@@ -19,6 +19,19 @@ for (const [source, destination] of sources) {
   await access(sourcePath);
   await cp(sourcePath, resolve(site, destination), { recursive: true });
 }
+
+const summaryPath = resolve(site, 'coverage', 'coverage-summary.json');
+const summary = JSON.parse(await readFile(summaryPath, 'utf8'));
+const publicSummary = { total: summary.total };
+for (const [path, metrics] of Object.entries(summary)) {
+  if (path === 'total') continue;
+  const source = relative(root, resolve(root, path)).split(sep).join('/');
+  if (!source.startsWith('packages/ui-headless-runtime/src/')) {
+    throw new Error('Coverage summary contains a source outside the runtime package.');
+  }
+  publicSummary[source] = metrics;
+}
+await writeFile(summaryPath, `${JSON.stringify(publicSummary, null, 2)}\n`);
 
 const walkHtml = async (directory, files = []) => {
   for (const entry of await readdir(directory, { withFileTypes: true })) {

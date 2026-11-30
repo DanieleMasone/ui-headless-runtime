@@ -16,6 +16,7 @@ Use `npm ci` for reproducible installs. `npm run setup:browsers`, `typecheck`, `
 ## Invariants
 
 - Repository documentation is written in English.
+- Keep committed npm lockfiles on public npm tarball resolutions with integrity hashes and relative links for the root workspaces. Validate them with `node scripts/check-npm-lockfiles.mjs`.
 - No DOM global access or side effect during package evaluation.
 - Zero runtime dependencies and no runtime CSS.
 - One controllable-state layer, emitter, collection engine, focus layer, DOM ownership layer, and positioning engine.
@@ -28,7 +29,7 @@ Use `npm ci` for reproducible installs. `npm run setup:browsers`, `typecheck`, `
 - Storybook is intentionally not part of the repository; keep the Vanilla TypeScript laboratory as the single behavior demo surface unless an ADR supersedes `docs/adr/no-storybook-for-runtime-demo.md`.
 - Canonical React, Vue, and Angular recipes live under `docs/guide/frameworks/`; separately compiled npm consumers live under `examples/consumers/`. Keep consumer framework packages inside those private standalone projects, outside root workspaces and core CI. They demonstrate application-owned integration and must never become official adapters or runtime dependencies.
 - Dependency version updates are manual: run `npm outdated` quarterly, before release, and immediately when a security alert requires action.
-- `vitepress@2.0.0-alpha.17` is an exact, documentation-only exception: the latest stable VitePress line resolves to Vite/esbuild versions with unresolved npm advisories. Replace it only with a stable audit-clean release that passes docs, site, and acceptance gates.
+- `vitepress@2.0.0-alpha.21` is an exact, documentation-only prerelease exception. Replace it only with a stable audit-clean release that passes docs, site, and acceptance gates.
 - Version `0.1.0` was the one-time manual package creation release; `0.1.1` validated the GitHub Release and npm Trusted Publishing OIDC pipeline; `1.0.0` was the first stable OIDC-published release. Do not rerun these immutable releases.
 - Future releases publish through `.github/workflows/release.yml` and npm Trusted Publishing OIDC. Never add long-lived npm tokens or a GitHub environment named `npm` to the normal release workflow.
 

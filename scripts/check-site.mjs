@@ -53,6 +53,14 @@ const linesCoverage = coverageSummary?.total?.lines?.pct;
 if (typeof linesCoverage !== 'number' || !Number.isFinite(linesCoverage)) {
   throw new Error('Published coverage summary does not expose a numeric total.lines.pct value.');
 }
+for (const source of Object.keys(coverageSummary)) {
+  if (source === 'total') continue;
+  if (!source.startsWith('packages/ui-headless-runtime/src/') || source.split('/').includes('..')) {
+    throw new Error(
+      'Published coverage summary must use repository-relative runtime source paths.',
+    );
+  }
+}
 
 const publicRoots = new Set(
   (await readdir(site, { withFileTypes: true })).map((entry) => entry.name),

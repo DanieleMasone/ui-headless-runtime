@@ -28,6 +28,10 @@ Do not add `NPM_TOKEN`, `NODE_AUTH_TOKEN`, or a GitHub environment named `npm` t
 
 ## Security audit policy
 
+The release workflow checks tracked npm lockfiles before installing dependencies. Registry
+tarballs must resolve to `https://registry.npmjs.org/` with integrity values. The root workspace
+links remain relative. Run `node scripts/check-npm-lockfiles.mjs` to check the same policy locally.
+
 The release workflow blocks all production dependency advisories,
 regardless of severity, using `npm audit --omit=dev`.
 
@@ -50,8 +54,9 @@ The following procedure applies to versions after `1.0.0`:
 3. Commit the API report if the public surface intentionally changed.
 4. Tag the verified commit `vX.Y.Z` and push it.
 5. Publish the GitHub Release for that exact tag.
-6. The workflow checks synchronized versions, the finalized changelog, tag/version/commit, quality gates, docs, tarball, and registry availability before OIDC publish.
-7. Verify npm contents, dist-tag, provenance, ESM/CJS install, and GitHub Release notes.
+6. The verification job checks that the release commit matches the tag and is on `main`'s history. It runs the quality and metadata gates, tests the exact tarball, and uploads it with seven days of retention.
+7. The publish job downloads that artifact by ID, checks the tarball's SHA-256 digest, and publishes it using OIDC. Only the publish job can request an OIDC token.
+8. Verify npm contents, dist-tag, provenance, ESM/CJS install, and GitHub Release notes.
 
 Versions cannot be overwritten. If publication fails after npm accepts a version, fix forward with
 a new version. If validation fails before npm accepts it, correct the release according to
