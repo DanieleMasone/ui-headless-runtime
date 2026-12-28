@@ -2074,6 +2074,30 @@ describe('Command Palette and Navigation Menu composition', () => {
     navigation.destroy();
   });
 
+  it('cancels a pending hover preview when Escape dismisses the navigation panel', () => {
+    vi.useFakeTimers();
+    const navigation = createNavigationMenu({ openDelay: 150 });
+    const trigger = document.createElement('button');
+    const content = document.createElement('div');
+    const link = document.createElement('a');
+    link.href = '#details';
+    content.append(link);
+    document.body.append(trigger, content);
+    navigation.registerItem({ id: 'products', text: 'Products', hasContent: true }, trigger);
+    navigation.bind({ trigger, content });
+    navigation.handleKeyDown('products', keyboard('Enter'));
+    link.focus();
+    navigation.scheduleOpen('products', new PointerEvent('pointerenter'));
+    vi.advanceTimersByTime(120);
+    link.dispatchEvent(keyboard('Escape'));
+    expect(navigation.getSnapshot().openId).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    vi.advanceTimersByTime(30);
+    expect(navigation.getSnapshot().openId).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    navigation.destroy();
+  });
+
   it('opens a closed Navigation Menu from an explicitly identified keyboard trigger', () => {
     const navigation = createNavigationMenu({ id: 'navigation-content' });
     const firstTrigger = document.createElement('button');

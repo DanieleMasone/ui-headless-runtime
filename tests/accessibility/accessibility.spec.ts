@@ -349,7 +349,8 @@ test('nested modal and submenu expose active relationships and restore focus', a
 test('combobox exposes loading, results and empty states without committing IME input', async ({
   page,
 }) => {
-  await page.clock.install();
+  const start = Date.now();
+  await page.clock.install({ time: start });
   await page.goto('./#/components/combobox');
   await selectScenario(page, 'async');
   const input = page.getByRole('combobox', { name: 'Assign owner' });
@@ -365,6 +366,8 @@ test('combobox exposes loading, results and empty states without committing IME 
   });
   await expect(input).toHaveValue('Ada Lovelace');
   await expect(input).toHaveAttribute('aria-expanded', 'false');
+  // Freeze only the async transition, after initialization and focus have completed.
+  await page.clock.pauseAt(start + 60_000);
   await input.dispatchEvent('compositionend', { data: 'Ada Lovelace' });
   const status = page.locator('.example-stage').getByRole('status');
   await expect(status).toHaveText('Loading suggestions…');
@@ -375,7 +378,8 @@ test('combobox exposes loading, results and empty states without committing IME 
   await expect(input).not.toHaveAttribute('aria-activedescendant');
   await input.press('Enter');
   await expect(input).toHaveValue('Ada Lovelace');
-  await page.clock.fastForward(20);
+  await page.clock.runFor(20);
+  await page.clock.resume();
   const result = page.getByRole('option', { name: 'Ada Lovelace (remote)' });
   await expect(result).toBeVisible();
   await expect(input).toHaveAttribute('aria-activedescendant', 'remote-owner');
@@ -383,6 +387,14 @@ test('combobox exposes loading, results and empty states without committing IME 
   await result.click();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('Ada Lovelace (remote)');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+
+  await input.fill('Grace Hopper');
+  await expect(page.getByRole('option', { name: 'Grace Hopper (remote)' })).toBeVisible();
+  await input.press('Enter');
+  await expect(input).toHaveValue('Grace Hopper (remote)');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
   await expect(input).not.toHaveAttribute('aria-activedescendant');
 
   await selectScenario(page, 'empty');

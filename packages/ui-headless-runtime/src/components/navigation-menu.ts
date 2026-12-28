@@ -247,6 +247,8 @@ export function createNavigationMenu(
     openId: string | null,
     changeDetails: ChangeDetails<NavigationMenuReason>,
   ): boolean => {
+    // A newer intent, including dismissal through the overlay, supersedes pending hover work.
+    clearTimer();
     if (state.get() === openId) return effectiveOpenId() === openId;
     const previousId = state.get();
     const item = itemFor(openId ?? previousId);
@@ -417,23 +419,19 @@ export function createNavigationMenu(
       };
     },
     openItem(id, changeDetails = { reason: 'programmatic' }) {
-      clearTimer();
       change(id, changeDetails);
     },
     close(changeDetails = { reason: 'programmatic' }) {
-      clearTimer();
       change(null, changeDetails);
     },
     scheduleOpen(id, event) {
       if (!host.alive()) return;
-      clearTimer();
       const run = () => change(id, event ? { reason: 'pointer', event } : { reason: 'pointer' });
       if (mode === 'compact' || (options.openDelay ?? 150) === 0) run();
       else timer.schedule(run, options.openDelay ?? 150);
     },
     scheduleClose(event) {
       if (!host.alive()) return;
-      clearTimer();
       const run = () => change(null, event ? { reason: 'pointer', event } : { reason: 'pointer' });
       if (mode === 'compact' || (options.closeDelay ?? 200) === 0) run();
       else timer.schedule(run, options.closeDelay ?? 200);

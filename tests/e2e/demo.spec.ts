@@ -830,6 +830,11 @@ test('mobile search scrolls the active option into view and keeps focus unobscur
   await input.press('End');
   const active = page.getByRole('option', { selected: true });
   await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(input).toHaveAttribute(
+    'aria-activedescendant',
+    await active.evaluate((item) => item.id),
+  );
+  await expect(input).toBeInViewport({ ratio: 1 });
   await expect(input).toBeFocused();
   expect(
     await input.evaluate((field) => {
