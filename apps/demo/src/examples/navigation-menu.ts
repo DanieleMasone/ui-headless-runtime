@@ -1,6 +1,6 @@
 import { createNavigationMenu } from 'ui-headless-runtime';
 import { adaptController } from './shared/controller-adapter';
-import { button, createStage, element } from './shared/dom';
+import { applyPosition, button, createStage, element } from './shared/dom';
 import type { ExampleContext, ExampleInstance } from './shared/types';
 
 export default function createNavigationMenuExample({
@@ -14,9 +14,10 @@ export default function createNavigationMenuExample({
   });
   const nav = element('nav');
   nav.setAttribute('aria-label', 'Example navigation');
-  const panel = element('div', 'Mega-menu content is positioned without runtime CSS.');
+  const panel = element('div');
   panel.id = controller.getSnapshot().contentId;
   panel.className = 'example-panel';
+  panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', 'Navigation content');
   const cleanups: (() => void)[] = [];
   const triggers: HTMLButtonElement[] = [];
@@ -29,23 +30,42 @@ export default function createNavigationMenuExample({
       else controller.openItem(itemId, { reason: 'pointer' });
     });
     item.setAttribute('aria-controls', panel.id);
+    // Include both the triggers and the panel links in WebKit's keyboard focus order.
+    if (scenario === 'mega') item.tabIndex = 0;
     if (scenario !== 'compact') {
-      item.addEventListener('pointerenter', (event) => controller.scheduleOpen(itemId, event));
-      item.addEventListener('pointerleave', (event) => controller.scheduleClose(event));
+      item.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'touch') controller.scheduleOpen(itemId, event);
+      });
     }
-    item.addEventListener('keydown', (event) => controller.handleKeyDown(event));
+    item.addEventListener('keydown', (event) => {
+      // Let focus enter the mega panel. The binding closes it when focus leaves the navigation.
+      if (scenario === 'mega' && event.key === 'Tab') return;
+      controller.handleKeyDown(event);
+    });
     nav.append(item);
     triggers.push(item);
     cleanups.push(controller.registerItem({ id: itemId, text: label, hasContent: true }, item));
   }
+  if (scenario !== 'compact') {
+    panel.addEventListener('pointerenter', (event) => {
+      const { openId } = controller.getSnapshot();
+      if (openId && event.pointerType !== 'touch') controller.scheduleOpen(openId, event);
+    });
+    stage.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'touch' && !stage.contains(document.activeElement))
+        controller.scheduleClose(event);
+    });
+  }
   if (scenario === 'mega') {
+    panel.classList.add('popover', 'navigation-links');
     panel.replaceChildren(
-      element('strong', 'Product platform'),
+      element('strong'),
       element('a', 'Runtime architecture'),
       element('a', 'Accessibility guidance'),
     );
     panel.querySelectorAll('a').forEach((link, index) => {
       link.href = index === 0 ? '#/architecture' : '#/architecture/accessibility';
+      link.tabIndex = 0;
     });
   }
   stage.append(nav, panel);
@@ -58,8 +78,16 @@ export default function createNavigationMenuExample({
     (snapshot) => {
       panel.id = snapshot.contentId;
       panel.hidden = snapshot.openId === null;
-      panel.style.left = snapshot.position ? `${snapshot.position.x}px` : '';
-      panel.style.top = snapshot.position ? `${snapshot.position.y}px` : '';
+      if (scenario === 'mega') {
+        const title = panel.querySelector('strong');
+        if (title) title.textContent = snapshot.openId === 'products' ? 'Products' : 'Solutions';
+        applyPosition(panel, snapshot.position);
+      } else {
+        panel.textContent =
+          snapshot.openId === 'products'
+            ? 'Explore the runtime and component library.'
+            : 'Explore framework integration and accessibility guidance.';
+      }
       triggers.forEach((trigger, index) => {
         const item = snapshot.items[index];
         trigger.setAttribute('aria-controls', snapshot.contentId);

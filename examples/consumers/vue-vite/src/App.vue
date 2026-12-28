@@ -7,8 +7,8 @@ import {
   ref,
   shallowRef,
   watch,
-  type ComponentPublicInstance,
   type CSSProperties,
+  type DirectiveBinding,
 } from 'vue';
 import {
   createCombobox,
@@ -39,6 +39,9 @@ let mounted = false;
 
 const toast = createToast({ maxVisible: 3 });
 const toastSnapshot = shallowRef(toast.getSnapshot());
+const announcements = ref({ polite: '', assertive: '' });
+const showToastButton = ref<HTMLButtonElement | null>(null);
+const toastRegion = ref<HTMLElement | null>(null);
 
 const stopSelectionWatch = watch(
   selectedValue,
@@ -127,6 +130,11 @@ function handleInput(event: Event): void {
 }
 
 function handleKeyDown(event: KeyboardEvent): void {
+  // The published 1.0.0 controller also accepts listbox editing keys.
+  const { composing, loading, open } = comboboxSnapshot.value;
+  if (composing || event.isComposing || (loading && event.key !== 'Escape')) return;
+  if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(event.key) && !(open && event.key === 'Enter'))
+    return;
   combobox.handleKeyDown(event);
 }
 
@@ -203,12 +211,20 @@ function trackPromise(shouldReject: boolean): void {
     });
 }
 
-function bindToastPause(id: string, element: Element | ComponentPublicInstance | null): void {
-  toastPauseReleases.get(id)?.();
-  toastPauseReleases.delete(id);
-  if (element instanceof HTMLElement) {
+const vPause = {
+  mounted(element: HTMLElement, { value: id }: DirectiveBinding<string>) {
     toastPauseReleases.set(id, toast.bindPause(id, element));
-  }
+  },
+  unmounted(_element: HTMLElement, { value: id }: DirectiveBinding<string>) {
+    toastPauseReleases.get(id)?.();
+    toastPauseReleases.delete(id);
+  },
+};
+
+async function dismissToast(id: string): Promise<void> {
+  toast.dismiss(id);
+  await nextTick();
+  (toastRegion.value?.querySelector('button') ?? showToastButton.value)?.focus();
 }
 
 onMounted(async () => {
@@ -218,6 +234,10 @@ onMounted(async () => {
       comboboxSnapshot.value = snapshot;
     }),
     toast.subscribe((snapshot) => {
+      for (const item of snapshot.visible) {
+        const previous = toastSnapshot.value.visible.find((toast) => toast.id === item.id);
+        if (previous?.message !== item.message) announcements.value[item.politeness] = item.message;
+      }
       toastSnapshot.value = snapshot;
     }),
   );
@@ -281,7 +301,11 @@ onBeforeUnmount(() => {
             aria-autocomplete="list"
             :aria-controls="comboboxSnapshot.listboxId"
             :aria-expanded="comboboxSnapshot.open"
-            :aria-activedescendant="comboboxSnapshot.activeId ?? undefined"
+            :aria-activedescendant="
+              comboboxSnapshot.open && !comboboxSnapshot.loading
+                ? (comboboxSnapshot.activeId ?? undefined)
+                : undefined
+            "
             :aria-busy="comboboxSnapshot.loading"
             autocomplete="off"
             placeholder="Try “a”, then quickly “ad”"
@@ -372,7 +396,9 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="button-stack">
-          <button type="button" @click="showTimedToast">Show timed toast</button>
+          <button ref="showToastButton" type="button" @click="showTimedToast">
+            Show timed toast
+          </button>
           <button type="button" @click="trackPromise(false)">Track successful promise</button>
           <button type="button" class="danger" @click="trackPromise(true)">
             Track rejected promise
@@ -411,14 +437,15 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <div class="toast-region" aria-label="Notifications">
+    <div class="sr-only" role="status">{{ announcements.polite }}</div>
+    <div class="sr-only" role="alert">{{ announcements.assertive }}</div>
+    <div ref="toastRegion" class="toast-region" role="region" aria-label="Notifications">
       <article
         v-for="item in toastSnapshot.visible"
         :key="item.id"
-        :ref="(element) => bindToastPause(item.id, element)"
+        v-pause="item.id"
         class="toast"
         :class="`is-${item.status}`"
-        :role="item.politeness === 'assertive' ? 'alert' : 'status'"
       >
         <div>
           <strong>{{ item.status }}</strong>
@@ -429,7 +456,7 @@ onBeforeUnmount(() => {
           type="button"
           class="icon-button"
           :aria-label="`Dismiss: ${item.message}`"
-          @click="toast.dismiss(item.id)"
+          @click="dismissToast(item.id)"
         >
           ×
         </button>

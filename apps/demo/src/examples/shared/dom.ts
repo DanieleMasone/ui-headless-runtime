@@ -14,6 +14,20 @@ export const button = (label: string, onClick: () => void): HTMLButtonElement =>
   return node;
 };
 
+export function setActiveDescendant(element: HTMLElement, id: string | null): void {
+  if (id) element.setAttribute('aria-activedescendant', id);
+  else element.removeAttribute('aria-activedescendant');
+}
+
+export function applyPosition(
+  content: HTMLElement,
+  position: { x: number; y: number } | null,
+): void {
+  if (!position) return;
+  content.style.left = `${position.x}px`;
+  content.style.top = `${position.y}px`;
+}
+
 export const createStage = (mount: HTMLElement, scenario: string): HTMLElement => {
   mount.replaceChildren();
   const stage = element('div');

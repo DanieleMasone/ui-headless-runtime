@@ -2056,6 +2056,24 @@ describe('Command Palette and Navigation Menu composition', () => {
     immediate.scheduleClose();
   });
 
+  it('previews navigation on hover without moving keyboard focus', () => {
+    const navigation = createNavigationMenu({ openDelay: 0, closeDelay: 0 });
+    const outside = document.createElement('button');
+    const trigger = document.createElement('button');
+    const content = document.createElement('div');
+    document.body.append(outside, trigger, content);
+    navigation.registerItem({ id: 'products', text: 'Products', hasContent: true }, trigger);
+    navigation.bind({ trigger, content });
+    outside.focus();
+    navigation.scheduleOpen('products');
+    expect(navigation.getSnapshot().openId).toBe('products');
+    expect(document.activeElement).toBe(outside);
+    outside.dispatchEvent(keyboard('Escape'));
+    expect(navigation.getSnapshot().openId).toBeNull();
+    expect(document.activeElement).toBe(outside);
+    navigation.destroy();
+  });
+
   it('opens a closed Navigation Menu from an explicitly identified keyboard trigger', () => {
     const navigation = createNavigationMenu({ id: 'navigation-content' });
     const firstTrigger = document.createElement('button');

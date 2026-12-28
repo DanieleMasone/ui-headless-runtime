@@ -253,6 +253,7 @@ export function createCommandPalette(
       const shortcut = options.shortcut ?? {};
       return host.resources.add(
         listen<KeyboardEvent>(ownerDocument, 'keydown', (event) => {
+          if (event.isComposing) return;
           const platform = ownerDocument.defaultView?.navigator.platform ?? '';
           const primary = /mac/iu.test(platform) ? event.metaKey : event.ctrlKey;
           if ((shortcut.ctrlOrMeta ?? true) !== primary) return;
@@ -271,7 +272,7 @@ export function createCommandPalette(
     close: (changeDetails = { reason: 'programmatic' }) => dialog.close(changeDetails),
     setQuery,
     handleKeyDown(event) {
-      if (!host.alive()) return;
+      if (!host.alive() || event.isComposing) return;
       const enabled = commands.filter((command) => !command.disabled);
       const index = enabled.findIndex((command) => command.id === activeId);
       if (event.key === 'ArrowDown')

@@ -81,7 +81,8 @@ Uncontrolled mode owns `openId` and delayed pointer intent. Responsive mode is s
 
 ## Focus behavior
 
-- Opening preserves the current trigger as the active item. Navigation keys move DOM focus through registered item elements while content is open; Escape closes content without choosing a responsive breakpoint.
+- Pointer previews preserve keyboard focus. Navigation keys move focus through registered items and Escape dismisses the open panel.
+- For a panel containing links, allow native Tab traversal into the panel and use the binding's focus-out dismissal when focus leaves the navigation. The mega example uses this approach.
 
 ## Nested behavior
 

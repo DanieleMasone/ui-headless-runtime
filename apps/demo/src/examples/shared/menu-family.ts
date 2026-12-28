@@ -27,10 +27,16 @@ export function createMenuFamilyExample(
     if (kind !== 'context-menu') menu.open({ reason: 'trigger' });
   });
   const content = element('div');
+  // The controller focuses without scrolling. Keep the active item visible below the sticky header.
+  stage.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLElement && event.target.role === 'menuitem') {
+      event.target.scrollIntoView({ block: 'nearest' });
+    }
+  });
   content.className = 'menu-surface';
   content.setAttribute('role', 'menu');
   content.setAttribute('aria-label', 'Project actions');
-  content.tabIndex = 0;
+  content.tabIndex = -1;
   content.addEventListener('keydown', (event) => menu.handleKeyDown(event));
 
   const isContextMenu = (value: MenuController): value is ContextMenuController =>
@@ -93,7 +99,7 @@ export function createMenuFamilyExample(
   submenuContent.className = 'menu-surface';
   submenuContent.setAttribute('role', 'menu');
   submenuContent.setAttribute('aria-label', 'Duplicate actions');
-  submenuContent.tabIndex = 0;
+  submenuContent.tabIndex = -1;
   submenuContent.hidden = true;
   if (scenario === 'submenu') {
     const submenu = createMenu({ id: 'duplicate-actions' });
@@ -101,6 +107,7 @@ export function createMenuFamilyExample(
     if (duplicateTrigger) {
       duplicateTrigger.setAttribute('aria-haspopup', 'menu');
       duplicateTrigger.setAttribute('aria-controls', 'duplicate-actions');
+      duplicateTrigger.setAttribute('aria-expanded', 'false');
       for (const [itemId, label] of [
         ['same-project', 'Duplicate in this project'],
         ['another-project', 'Duplicate to another project'],

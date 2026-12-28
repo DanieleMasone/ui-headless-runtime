@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { componentCatalog } from '../../metadata/components';
+import { selectScenario } from '../demo-helpers';
 
 const frameworkGuides = [
   { id: 'react', title: 'React integration' },
@@ -72,12 +73,6 @@ const inspectResponsiveLayout = async (page: Page) =>
         .map(({ element, index }) => label(element, index)),
     };
   });
-
-const selectScenario = async (page: Page, scenario: string) => {
-  await page.getByLabel('Scenario').selectOption(scenario);
-  await expect(page.locator('.example-stage')).toHaveAttribute('data-scenario', scenario);
-  await expect(page.locator('.lab-status')).toContainText('Scenario changed');
-};
 
 const interact = async (page: Page, id: string) => {
   const live = page.locator('.example-mount');
@@ -384,7 +379,11 @@ test('high-risk scenarios exercise nested overlays, async data, queues, trees, a
   await visit(page, '/components/toast');
   await selectScenario(page, 'promise');
   await page.getByRole('button', { name: 'Track deployment promise' }).click();
-  await expect(page.getByText('Deployed to production', { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Deployed to production', { exact: true }),
+  ).toBeVisible();
 
   await visit(page, '/components/tree-view');
   await selectScenario(page, 'dynamic');
@@ -729,4 +728,115 @@ test('composed docs, API, and coverage sections contain responsive rich content'
       expect(metrics.trappedOverflow, `${viewport.width}px ${route}`).toEqual([]);
     }
   }
+});
+
+test('editable and composite controls keep keyboard focus and visible state', async ({ page }) => {
+  await visit(page, '/components/combobox');
+  const input = page.getByRole('combobox', { name: 'Assign owner' });
+  await input.pressSequentially('Ada L');
+  await expect(input).toHaveValue('Ada L');
+  await input.press('Enter');
+  await expect(input).toHaveValue('Ada Lovelace');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  await visit(page, '/components/accordion');
+  await selectScenario(page, 'dynamic');
+  const billing = page.getByRole('button', { name: 'Billing', exact: true });
+  await billing.focus();
+  await page.getByRole('button', { name: 'Remove Billing section' }).click();
+  await expect(billing).toHaveCount(0);
+  await expect(
+    page.locator('.example-stage').getByRole('button', { name: 'Overview' }),
+  ).toBeFocused();
+
+  await visit(page, '/components/tabs');
+  await selectScenario(page, 'vertical');
+  const tabs = page.getByRole('tablist', { name: 'Workspace sections' });
+  await expect(tabs).toHaveAttribute('aria-orientation', 'vertical');
+  await tabs.getByRole('tab', { name: 'Activity' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(tabs.getByRole('tab', { name: 'Members' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tabpanel', { name: 'Members' })).toBeFocused();
+});
+
+test('hovered tooltip remains readable and Escape dismisses it without moving focus', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await visit(page, '/components/tooltip');
+  const trigger = page.getByRole('button', { name: 'Inspect deployment status' });
+  await trigger.hover();
+  await page.clock.fastForward(300);
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toBeVisible();
+  await tooltip.hover();
+  await page.clock.fastForward(150);
+  await expect(tooltip).toBeVisible();
+  await trigger.focus();
+  await expect(trigger).toHaveAccessibleDescription('Last successful deployment: 14 minutes ago');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).not.toHaveAttribute('aria-describedby');
+});
+
+test('mobile overlays stay in view and keyboard users can reach nested actions', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await visit(page, '/components/popover');
+  await selectScenario(page, 'edge');
+  await page.getByRole('button', { name: 'Toggle details' }).click();
+  await expect(page.getByRole('region', { name: 'Deployment details' })).toBeInViewport({
+    ratio: 1,
+  });
+  await page.keyboard.press('Escape');
+
+  await visit(page, '/components/dropdown-menu');
+  await selectScenario(page, 'submenu');
+  await page.getByRole('button', { name: 'Open actions' }).click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  const action = page.getByRole('menuitem', { name: 'Duplicate in this project' });
+  await expect(action).toBeFocused();
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await visit(page, '/components/navigation-menu');
+  await selectScenario(page, 'mega');
+  const products = page.getByRole('button', { name: 'Products' });
+  await products.press('Enter');
+  const panel = page.getByRole('region', { name: 'Navigation content' });
+  await expect(panel).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Solutions' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panel.getByRole('link', { name: 'Runtime architecture' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(products).toBeFocused();
+});
+
+test('mobile search scrolls the active option into view and keeps focus unobscured', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await visit(page);
+  await page.getByRole('button', { name: 'Search site' }).click();
+  const input = page.getByRole('combobox', { name: 'Search components and docs' });
+  await input.press('End');
+  const active = page.getByRole('option', { selected: true });
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(input).toBeFocused();
+  expect(
+    await input.evaluate((field) => {
+      const rect = field.getBoundingClientRect();
+      return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === field;
+    }),
+  ).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Search site' })).toBeFocused();
 });

@@ -1,6 +1,6 @@
 import { createListbox } from 'ui-headless-runtime';
 import { adaptController } from './shared/controller-adapter';
-import { button, createStage, element } from './shared/dom';
+import { button, createStage, element, setActiveDescendant } from './shared/dom';
 import type { ExampleContext, ExampleInstance } from './shared/types';
 
 export default function createListboxExample({
@@ -24,7 +24,10 @@ export default function createListboxExample({
     ['berlin', 'Berlin'],
     ['oslo', 'Oslo'],
   ] as const) {
-    const option = button(label, () => controller.select(optionId, { reason: 'pointer' }));
+    const option = button(label, () => {
+      box.focus();
+      controller.select(optionId, { reason: 'pointer' });
+    });
     option.setAttribute('role', 'option');
     option.tabIndex = -1;
     const disabled = scenario === 'disabled' && optionId === 'berlin';
@@ -38,11 +41,11 @@ export default function createListboxExample({
     (snapshot) => {
       box.id = snapshot.id;
       box.setAttribute('aria-multiselectable', String(snapshot.ariaMultiselectable));
-      if (snapshot.activeId) box.setAttribute('aria-activedescendant', snapshot.activeId);
-      else box.removeAttribute('aria-activedescendant');
+      setActiveDescendant(box, snapshot.activeId);
       snapshot.options.forEach((option, index) => {
         const item = box.children.item(index);
         item?.setAttribute('id', option.id);
+        item?.setAttribute('data-active', String(snapshot.activeId === option.id));
         item?.setAttribute('aria-selected', String(option.selected));
         item?.setAttribute('aria-disabled', String(option.disabled));
       });

@@ -1,4 +1,4 @@
-import { createToast } from 'ui-headless-runtime';
+import { createToast, type ToastRecord } from 'ui-headless-runtime';
 import { adaptController } from './shared/controller-adapter';
 import { button, createStage, element } from './shared/dom';
 import type { ExampleContext, ExampleInstance } from './shared/types';
@@ -14,9 +14,11 @@ export default function createToastExample({
   region.className = 'toast-region';
   region.setAttribute('role', 'region');
   region.setAttribute('aria-label', 'Notifications');
-  const pauseBindings: (() => void)[] = [];
-  let pausableId: string | undefined;
-  let paused = false;
+  const announcements = { polite: element('div'), assertive: element('div') };
+  announcements.polite.setAttribute('role', 'status');
+  announcements.assertive.setAttribute('role', 'alert');
+  for (const live of Object.values(announcements)) live.className = 'visually-hidden';
+
   const action =
     scenario === 'queue'
       ? button('Create priority queue', () => {
@@ -45,35 +47,67 @@ export default function createToastExample({
             });
           })
         : button('Create pausable notification', () => {
-            pausableId ??= controller.show({
-              id: 'pausable',
-              message: 'Import in progress',
-              duration: 5000,
-            });
-            if (paused) controller.resume(pausableId);
-            else controller.pause(pausableId);
-            paused = !paused;
+            const current = controller.getSnapshot().all.find((toast) => toast.id === 'pausable');
+            if (!current) {
+              controller.show({ id: 'pausable', message: 'Import in progress', duration: 5000 });
+              controller.pause('pausable');
+            } else if (current.paused) controller.resume(current.id);
+            else controller.pause(current.id);
           });
-  stage.append(action, region);
+
+  stage.append(action, region, announcements.polite, announcements.assertive);
+  const createItem = (toast: ToastRecord) => {
+    const item = element('div');
+    item.className = 'toast';
+    const message = element('span');
+    const paused = element('small', 'Timer paused');
+    const dismiss = button('Dismiss', () => controller.dismiss(toast.id));
+    item.append(message, paused, dismiss);
+    return { item, message, paused, dismiss, release: controller.bindPause(toast.id, item) };
+  };
+  const items = new Map<string, ReturnType<typeof createItem>>();
   return adaptController(
     controller,
     (snapshot) => {
-      pauseBindings.splice(0).forEach((cleanup) => cleanup());
-      region.replaceChildren(
-        ...snapshot.visible.map((toast) => {
-          const item = element('div');
-          item.className = 'toast';
-          item.setAttribute('role', toast.politeness === 'assertive' ? 'alert' : 'status');
-          item.append(
-            element('span', toast.message),
-            button(`Dismiss ${toast.message}`, () => controller.dismiss(toast.id)),
-          );
-          pauseBindings.push(controller.bindPause(toast.id, item));
-          return item;
-        }),
-      );
+      const visibleIds = new Set(snapshot.visible.map((toast) => toast.id));
+      let restoreFocus = false;
+      for (const [id, row] of items) {
+        if (visibleIds.has(id)) continue;
+        restoreFocus ||= row.item.contains(document.activeElement);
+        row.release();
+        row.item.remove();
+        items.delete(id);
+      }
+      snapshot.visible.forEach((toast, index) => {
+        const row = items.get(toast.id) ?? createItem(toast);
+        items.set(toast.id, row);
+        if (row.message.textContent !== toast.message) {
+          row.message.textContent = toast.message;
+          row.dismiss.setAttribute('aria-label', `Dismiss ${toast.message}`);
+          announcements[toast.politeness].textContent = toast.message;
+        }
+        row.item.dataset.status = toast.status;
+        row.paused.hidden = !toast.paused || toast.duration === null;
+        const current = region.children.item(index);
+        if (current !== row.item) region.insertBefore(row.item, current);
+      });
+      if (scenario === 'pause') {
+        const current = snapshot.visible[0];
+        action.textContent = current
+          ? current.paused
+            ? 'Resume notification'
+            : 'Pause notification'
+          : 'Create pausable notification';
+      }
+      if (restoreFocus) {
+        const next = snapshot.visible[0];
+        (next ? items.get(next.id)?.dismiss : action)?.focus();
+      }
     },
     emit,
-    () => pauseBindings.splice(0).forEach((cleanup) => cleanup()),
+    () => {
+      for (const row of items.values()) row.release();
+      items.clear();
+    },
   );
 }

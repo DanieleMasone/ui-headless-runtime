@@ -77,6 +77,7 @@ Uncontrolled tooltips own their timers and scope coordination.
 ## Focus behavior
 
 - Focus opens without hover delay; Escape closes the active tooltip and keeps focus on the trigger.
+- Keep the content adjacent to the trigger so a pointer can cross into it before the close delay expires. A bound tooltip stays open while the pointer is over either element or the trigger has focus. Touch hover is ignored.
 
 ## Nested behavior
 

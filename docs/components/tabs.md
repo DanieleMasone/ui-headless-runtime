@@ -68,6 +68,7 @@ Uncontrolled tabs own selected and focused tab IDs and update snapshots immediat
 ## ARIA contract
 
 - Apply `aria-selected`, `aria-controls`, `aria-labelledby`, and roving `tabindex` from the snapshot.
+- Name the tablist, project its orientation, and make a text-only active panel focusable with `tabindex="0"` when it lacks a natural first tab stop.
 
 ## Keyboard interaction
 

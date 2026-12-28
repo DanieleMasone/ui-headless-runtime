@@ -116,6 +116,7 @@
 
   .workspace {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -219,7 +220,7 @@
   }
 
   .primary-button {
-    color: #ffffff;
+    color: var(--surface);
     background: var(--accent-strong);
   }
 
@@ -234,6 +235,10 @@
     overflow-x: auto;
     border-bottom: 1px solid var(--border);
     scrollbar-width: thin;
+  }
+
+  .tab:focus-visible {
+    outline-offset: -3px;
   }
 
   .tab {

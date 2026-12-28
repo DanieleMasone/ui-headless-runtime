@@ -461,7 +461,13 @@ for (const section of requiredConformanceSections) {
     throw new Error(`Accessibility conformance is missing "${section}".`);
   }
 }
-for (const status of ['tested', 'not applicable', 'consumer responsibility', 'pending']) {
+for (const status of [
+  'verified',
+  'partially verified',
+  'not applicable',
+  'consumer-owned',
+  'pending',
+]) {
   if (!conformanceSource.includes(`\`${status}\``)) {
     throw new Error(`Accessibility conformance checklist is missing the "${status}" status.`);
   }

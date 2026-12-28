@@ -303,6 +303,31 @@ describe('real-browser runtime integration', () => {
     popover.destroy();
   });
 
+  it('preserves native text editing and commits only an open suggestion outside composition', () => {
+    const input = document.createElement('input');
+    const popup = document.createElement('div');
+    document.body.append(input, popup);
+    const combobox = createCombobox();
+    combobox.registerOption({ id: 'ada', text: 'Ada Lovelace', value: 'ada' });
+    combobox.bind({ trigger: input, content: popup });
+    input.addEventListener('keydown', (event) => combobox.handleKeyDown(event));
+    input.focus();
+    const press = (key: string, isComposing = false) =>
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key, isComposing, bubbles: true, cancelable: true }),
+      );
+    expect(press('Enter')).toBe(true);
+    combobox.setInputValue('Ada');
+    for (const key of [' ', 'Home', 'End']) expect(press(key)).toBe(true);
+    press('Enter', true);
+    press('Escape', true);
+    expect(combobox.getSnapshot()).toMatchObject({ open: true, selectedValue: null });
+    press('Enter');
+    expect(combobox.getSnapshot()).toMatchObject({ open: false, selectedValue: 'ada' });
+    expect(document.activeElement).toBe(input);
+    combobox.destroy();
+  });
+
   it('defers combobox filtering during composition and cleans bound DOM listeners', () => {
     const input = document.createElement('input');
     const popup = document.createElement('div');

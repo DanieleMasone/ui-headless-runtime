@@ -21,6 +21,10 @@ UI Headless Runtime provides behavior and metadata needed for accessible pattern
 - Zoom and reflow.
 - Assistive-technology testing in the final UI.
 
+Check text contrast against the rendered background. Where a boundary or focus indicator identifies a control or its state, check for at least 3:1 contrast with adjacent colors. Give controls a visible focus indicator and check that sticky navigation and overlays leave the focused control visible.
+
+For editable inputs, preserve composition and native editing. Keep the active descendant in sync with rendered options. Announce meaningful status changes without replaying the entire collection on each update.
+
 Avoid claims such as "fully WCAG compliant" for the library alone. Accessibility depends on the integrated product.
 
 ## Published demo and documentation

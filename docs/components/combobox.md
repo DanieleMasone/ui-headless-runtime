@@ -68,17 +68,20 @@ Uncontrolled mode owns input text, query, active option, and selected value whil
 
 ## ARIA contract
 
-- Apply `aria-expanded`, `aria-controls`, `aria-activedescendant`, and option selected/disabled state.
+- Use `aria-autocomplete="list"` for suggestions without inline completion. Link the input to the listbox with `aria-controls` and reflect `open` in `aria-expanded`.
+- Set `aria-activedescendant` only while the referenced option is rendered in the open list. Remove it when results are hidden, empty, or replaced by a loading message. Project selection and disabled state separately.
 
 ## Keyboard interaction
 
 - ArrowDown / ArrowUp: Navigate suggestions.
-- Enter: Commit the active suggestion.
+- Enter: Commit the active suggestion in the open list.
+- Space, Home, and End: Preserve native text editing.
 - Escape: Close suggestions.
 
 ## Focus behavior
 
-- The input keeps DOM focus; Arrow keys move active option and Enter commits selection.
+- Keep DOM focus on the input. Render the committed `inputValue` after selection and preserve the browser's in-progress text during IME composition.
+- Forward composition events to the controller. Announce loading and empty results in a separate status region. Handle provider errors in the application and expose a recovery action.
 
 ## Nested behavior
 

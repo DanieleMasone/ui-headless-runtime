@@ -14,7 +14,10 @@ export default function createAccordionExample({
     collapsible: true,
   });
   const cleanups: (() => void)[] = [];
-  const rows = new Map<string, { trigger: HTMLButtonElement; panel: HTMLElement }>();
+  const rows = new Map<
+    string,
+    { heading: HTMLElement; trigger: HTMLButtonElement; panel: HTMLElement }
+  >();
   for (const [itemId, label] of [
     ['overview', 'Overview'],
     ['security', 'Security'],
@@ -24,16 +27,22 @@ export default function createAccordionExample({
     trigger.addEventListener('keydown', (event) => controller.handleTriggerKeyDown(itemId, event));
     const panel = element('div', `${label} settings and operational notes.`);
     panel.className = 'example-panel';
-    stage.append(trigger, panel);
-    rows.set(itemId, { trigger, panel });
+    const heading = element('h3');
+    heading.append(trigger);
+    panel.setAttribute('role', 'region');
+    stage.append(heading, panel);
+    rows.set(itemId, { heading, trigger, panel });
     cleanups.push(controller.registerItem({ id: itemId, text: label }, trigger));
   }
   if (scenario === 'dynamic') {
     const billing = rows.get('billing');
     const removeBilling = button('Remove Billing section', () => {
       cleanups[2]?.();
-      billing?.trigger.remove();
+      billing?.heading.remove();
       billing?.panel.remove();
+      rows.delete('billing');
+      controller.focus(controller.getSnapshot().focusedId ?? 'overview');
+      removeBilling.remove();
     });
     stage.append(removeBilling);
   }

@@ -46,18 +46,24 @@ export default function createTreeViewExample({
   const cleanups = nodes.map((node) => controller.registerNode(node));
   controller.toggle('workspace');
   if (scenario === 'dynamic') {
-    stage.append(
-      button('Finish loading workspace', () => {
-        cleanups.push(
-          controller.registerNode({
-            id: 'workspace',
-            text: 'Workspace',
-            hasChildren: true,
-            loading: false,
-          }),
-        );
-      }),
-    );
+    const finish = button('Finish loading workspace', () => {
+      cleanups.push(
+        controller.registerNode({
+          id: 'workspace',
+          text: 'Workspace',
+          hasChildren: true,
+          loading: false,
+        }),
+      );
+      finish.disabled = true;
+      tree.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+    });
+    const removeDesign = button('Remove Design', () => {
+      cleanups[1]?.();
+      removeDesign.remove();
+      tree.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+    });
+    stage.append(finish, removeDesign);
   }
   return adaptController(
     controller,

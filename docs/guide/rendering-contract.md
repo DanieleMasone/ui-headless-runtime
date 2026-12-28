@@ -22,6 +22,8 @@ trigger.id = snapshot.trigger.id;
 trigger.setAttribute('aria-expanded', String(snapshot.expanded));
 trigger.setAttribute('aria-controls', snapshot.trigger.ariaControls);
 panel.id = snapshot.panel.id;
+panel.setAttribute('role', snapshot.panel.role);
+panel.setAttribute('aria-labelledby', snapshot.panel.ariaLabelledby);
 panel.hidden = snapshot.panel.hidden;
 
 disclosure.destroy();

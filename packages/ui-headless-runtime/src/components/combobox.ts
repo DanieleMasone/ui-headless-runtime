@@ -391,14 +391,17 @@ export function createCombobox(options: ComboboxOptions = {}): ComboboxControlle
       if (isHTMLInputElement(target)) setInputValue(target.value, { reason: 'input', event });
     },
     handleKeyDown(event) {
-      if (!host.alive()) return;
+      if (!host.alive() || composing || event.isComposing) return;
       if (event.key === 'Escape') {
         overlay.close({ reason: 'escape-key', event });
         return;
       }
-      if (event.key === 'ArrowDown' && !overlay.getSnapshot().open)
-        overlay.open({ reason: 'keyboard', event });
-      listbox.handleKeyDown(event);
+      // The editable input owns text editing, including Space, Home and End.
+      if (loading) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!overlay.getSnapshot().open) overlay.open({ reason: 'keyboard', event });
+      } else if (event.key !== 'Enter') return;
+      if (overlay.getSnapshot().open) listbox.handleKeyDown(event);
     },
     handleCompositionStart() {
       if (!host.alive()) return;
@@ -409,8 +412,9 @@ export function createCombobox(options: ComboboxOptions = {}): ComboboxControlle
       if (!host.alive()) return;
       composing = false;
       const target = event.target;
-      sync();
+      // Capture the committed text before subscribers project the previous input value.
       if (isHTMLInputElement(target)) setInputValue(target.value, { reason: 'input', event });
+      sync();
     },
     select: selectOption,
     refresh,

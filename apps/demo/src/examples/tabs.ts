@@ -16,6 +16,8 @@ export default function createTabsExample({
   const tablist = element('div');
   tablist.className = 'tab-list';
   tablist.setAttribute('role', 'tablist');
+  tablist.setAttribute('aria-label', 'Workspace sections');
+  tablist.setAttribute('aria-orientation', controller.getSnapshot().orientation);
   const panels = new Map<string, HTMLElement>();
   const tabElements = new Map<string, HTMLButtonElement>();
   const cleanups: (() => void)[] = [];
@@ -31,6 +33,7 @@ export default function createTabsExample({
     tabElements.set(tabId, tab);
     const panel = element('div', `${label} workspace content.`);
     panel.setAttribute('role', 'tabpanel');
+    panel.tabIndex = 0;
     panels.set(tabId, panel);
     stage.append(panel);
     cleanups.push(controller.registerTab({ id: tabId, text: label }, tab));

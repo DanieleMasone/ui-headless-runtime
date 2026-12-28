@@ -63,7 +63,7 @@ The controller owns queue order, timer bookkeeping, and promise transitions.
 
 ## Required markup
 
-- Use live-region containers and keep action controls reachable without stealing focus.
+- Mount persistent polite and assertive live regions alongside the notification list. Update their text when a message appears or changes. Keep timer updates and dismiss buttons outside those regions.
 
 ## ARIA contract
 
@@ -76,6 +76,8 @@ The controller owns queue order, timer bookkeeping, and promise transitions.
 ## Focus behavior
 
 - Toasts do not move focus automatically; user-provided actions remain in the normal tab order.
+- Keep a stable element per toast ID. If dismissal removes the focused control, move focus to the next available action or back to the control that created the notification.
+- `bindPause` keeps a timed notification paused while the pointer or focus remains inside it. Provide a persistent alternative for information that users must act on.
 
 ## Nested behavior
 

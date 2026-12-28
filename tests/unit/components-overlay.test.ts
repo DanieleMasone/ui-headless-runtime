@@ -25,6 +25,24 @@ const visible = (element: HTMLElement): void => {
 };
 
 describe('Dialog and Popover overlays', () => {
+  it('leaves Escape to the input method during composition', () => {
+    const dialog = createDialog();
+    const input = document.createElement('input');
+    document.body.append(input);
+    dialog.bind({ content: input });
+    dialog.open();
+    const composing = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(composing);
+    expect(composing.defaultPrevented).toBe(false);
+    expect(dialog.getSnapshot().open).toBe(true);
+    dialog.destroy();
+  });
+
   it('uses the authoritative controlled Dialog value for the initial snapshot', () => {
     const content = document.createElement('div');
     document.body.append(content);
@@ -830,6 +848,33 @@ describe('Dialog and Popover overlays', () => {
 });
 
 describe('Tooltip timers and scope', () => {
+  it('keeps content hoverable, preserves keyboard focus and cancels pending work on unbind', () => {
+    vi.useFakeTimers();
+    const trigger = document.createElement('button');
+    const content = document.createElement('div');
+    document.body.append(trigger, content);
+    const tooltip = createTooltip({ openDelay: 20, closeDelay: 30 });
+    const release = tooltip.bind(trigger, content);
+    const pointer = (type: string) => new PointerEvent(type, { pointerType: 'mouse' });
+    trigger.dispatchEvent(pointer('pointerenter'));
+    vi.advanceTimersByTime(20);
+    trigger.dispatchEvent(pointer('pointerleave'));
+    content.dispatchEvent(pointer('pointerenter'));
+    vi.advanceTimersByTime(100);
+    expect(tooltip.getSnapshot().open).toBe(true);
+    trigger.focus();
+    content.dispatchEvent(pointer('pointerleave'));
+    vi.advanceTimersByTime(100);
+    expect(tooltip.getSnapshot().open).toBe(true);
+    trigger.blur();
+    expect(tooltip.getSnapshot().open).toBe(false);
+    trigger.dispatchEvent(pointer('pointerenter'));
+    release();
+    vi.runAllTimers();
+    expect(tooltip.getSnapshot().open).toBe(false);
+    tooltip.destroy();
+  });
+
   it('opens on hover/focus, ignores touch, coordinates scope and cleans pending timers', () => {
     vi.useFakeTimers();
     const triggerA = document.createElement('button');
@@ -1006,6 +1051,8 @@ describe('Toast queue', () => {
     element.dispatchEvent(new FocusEvent('focusout', { relatedTarget: child }));
     expect(toast.getSnapshot().all[0]?.paused).toBe(true);
     element.dispatchEvent(new PointerEvent('pointerleave'));
+    expect(toast.getSnapshot().all[0]?.paused).toBe(true);
+    element.dispatchEvent(new FocusEvent('focusout'));
     expect(toast.getSnapshot().all[0]?.paused).toBe(false);
     release();
     element.dispatchEvent(new PointerEvent('pointerenter'));

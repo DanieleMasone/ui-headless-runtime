@@ -34,6 +34,10 @@ export function bindResponsivePanels(root: ParentNode): () => void {
 
   const render = (): void => {
     const mobile = media.matches;
+    const focused = root.querySelector(':focus');
+    const focusedPanel = records.find((record) => record.panel.contains(focused));
+    if (mobile && focusedPanel) activeName = focusedPanel.name;
+    const restorePanel = !mobile && tablist.contains(focused);
     tablist.hidden = !mobile;
     for (const record of records) {
       const active = record.name === activeName;
@@ -43,11 +47,20 @@ export function bindResponsivePanels(root: ParentNode): () => void {
       if (mobile) {
         record.panel.setAttribute('role', 'tabpanel');
         record.panel.setAttribute('aria-labelledby', record.tab.id);
+        if (record.name === 'a11y') record.panel.tabIndex = 0;
       } else {
+        record.panel.removeAttribute('tabindex');
         if (record.desktopRole === null) record.panel.removeAttribute('role');
         else record.panel.setAttribute('role', record.desktopRole);
         if (record.desktopLabelledBy === null) record.panel.removeAttribute('aria-labelledby');
         else record.panel.setAttribute('aria-labelledby', record.desktopLabelledBy);
+      }
+      if (restorePanel && active) {
+        const heading = record.panel.querySelector('h2');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus();
+        }
       }
     }
   };

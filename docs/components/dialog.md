@@ -72,7 +72,7 @@ In uncontrolled mode the controller owns `open` and subscribers receive a new sn
 
 ## ARIA contract
 
-- Apply `role="dialog"`, `aria-modal`, `aria-labelledby`, and `aria-describedby` from the snapshot metadata.
+- Apply the snapshot role and modal state. Supply `aria-labelledby` with the ID of the visible title and, for a short description, `aria-describedby` with the description's ID.
 
 ## Keyboard interaction
 

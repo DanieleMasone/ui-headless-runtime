@@ -294,7 +294,8 @@ const acquireOverlayDocumentDispatcher = (ownerDocument: Document): Unsubscribe 
       ownerDocument,
       'keydown',
       (event) => {
-        if (event.key === 'Escape') overlayStacks.get(ownerDocument)?.at(-1)?.handleEscape(event);
+        if (event.key === 'Escape' && !event.isComposing)
+          overlayStacks.get(ownerDocument)?.at(-1)?.handleEscape(event);
       },
       true,
     );

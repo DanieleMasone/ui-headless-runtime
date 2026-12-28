@@ -2,6 +2,7 @@ import { createCommandPalette, createDialog } from 'ui-headless-runtime';
 import { EventLog } from './app/event-log';
 import { bindResponsivePanels } from './app/responsive-panels';
 import { getTheme, setTheme, type ThemeChoice } from './app/theme';
+import { setActiveDescendant } from './examples/shared/dom';
 import {
   assertExampleRegistry,
   loadExampleFactory,
@@ -221,7 +222,7 @@ const commandCleanups = pages.map((page) =>
     text: page.text,
     group: page.group,
     perform: () => {
-      if (page.route.endsWith('/')) location.href = siteLink(page.route);
+      if (!page.route.startsWith('/')) location.href = siteLink(page.route);
       else location.hash = page.route;
     },
   }),
@@ -240,12 +241,10 @@ const renderCommands = (): void => {
   setSearchOpen(snapshot.open);
   searchTrigger.setAttribute('aria-expanded', String(snapshot.open));
   commandInput.setAttribute('aria-expanded', String(snapshot.open));
-  if (snapshot.open && snapshot.activeId) {
-    commandInput.setAttribute('aria-activedescendant', commandOptionId(snapshot.activeId));
-  } else {
-    commandInput.removeAttribute('aria-activedescendant');
-  }
+  const activeId = snapshot.open && snapshot.activeId ? commandOptionId(snapshot.activeId) : null;
+  setActiveDescendant(commandInput, activeId);
   commandEmpty.hidden = !snapshot.empty;
+  commandResults.hidden = snapshot.empty;
   commandResults.replaceChildren(
     ...snapshot.commands.map((command) => {
       const result = document.createElement('button');
@@ -253,6 +252,7 @@ const renderCommands = (): void => {
       result.setAttribute('role', 'option');
       result.id = commandOptionId(command.id);
       result.tabIndex = -1;
+      result.addEventListener('mousedown', (event) => event.preventDefault());
       result.setAttribute('aria-selected', String(command.id === snapshot.activeId));
       result.dataset.active = String(command.id === snapshot.activeId);
       result.textContent = `${command.group ?? 'Page'} — ${command.text}`;
@@ -262,6 +262,7 @@ const renderCommands = (): void => {
       return result;
     }),
   );
+  if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
 };
 const releaseCommandRender = commandPalette.subscribe(renderCommands);
 searchTrigger.addEventListener('click', () => {
@@ -280,7 +281,9 @@ commandInput.addEventListener('compositionend', () => {
 commandInput.addEventListener('input', () => {
   if (!commandComposing) commandPalette.setQuery(commandInput.value, { reason: 'input' });
 });
-commandInput.addEventListener('keydown', (event) => commandPalette.handleKeyDown(event));
+commandInput.addEventListener('keydown', (event) => {
+  if (!commandComposing) commandPalette.handleKeyDown(event);
+});
 renderCommands();
 
 let currentExample: ExampleInstance | undefined;
@@ -312,7 +315,7 @@ const renderHome = (): void => {
     <section aria-labelledby="quality-heading"><h2 id="quality-heading">Engineered as infrastructure</h2>
       <div class="metric-grid"><article><strong>${componentRegistry.length}</strong><span>headless controllers</span></article><article><strong>0</strong><span>runtime dependencies</span></article><article><strong>95%+</strong><span>coverage gates</span></article><article><strong>3</strong><span>tested browser engines</span></article></div>
     </section>
-    <section><h2>Quick start</h2><pre><code>import { createDialog } from 'ui-headless-runtime';
+    <section><h2>Quick start</h2><pre tabindex="0"><code>import { createDialog } from 'ui-headless-runtime';
 
 const dialog = createDialog();
 const unsubscribe = dialog.subscribe(render);
@@ -357,7 +360,7 @@ const renderComponent = (definition: DemoComponentDefinition): void => {
       <section class="lab-example lab-panel" id="lab-panel-example" data-panel="example" aria-labelledby="live-heading"><h2 id="live-heading">Live example</h2><p class="scenario-description"></p><div class="example-mount"></div></section>
       <aside class="lab-inspector lab-panel" id="lab-panel-state" data-panel="state" aria-label="Runtime inspector"><div class="panel-heading"><h2>State inspector</h2><span>Live</span></div><pre class="state-output" tabindex="0"></pre></aside>
       <section class="lab-events lab-panel" id="lab-panel-events" data-panel="events" aria-labelledby="events-heading"><div class="panel-heading"><h2 id="events-heading">Event log</h2><button class="clear-events" type="button">Clear</button></div><div class="event-output" aria-label="Event log entries" tabindex="0"></div></section>
-      <section class="lab-source lab-panel" id="lab-panel-source" data-panel="source" aria-labelledby="source-heading"><div class="panel-heading"><h2 id="source-heading">Executed source</h2><button class="copy-source" type="button">Copy</button></div><p>This is the executable component module used by the live laboratory. Runtime symbols come only from the package public entrypoint; supporting helpers are demo-owned.</p><pre tabindex="0"><code></code></pre><p class="copy-status"></p></section>
+      <section class="lab-source lab-panel" id="lab-panel-source" data-panel="source" aria-labelledby="source-heading"><div class="panel-heading"><h2 id="source-heading">Executed source</h2><button class="copy-source" type="button">Copy</button></div><p>This is the executable component module used by the live laboratory. Runtime imports use the public package entry point. Relative helper imports resolve from apps/demo/src/examples/.</p><pre tabindex="0"><code></code></pre><p class="copy-status"></p></section>
     </div>
     <section class="contract-grid lab-panel" id="lab-panel-a11y" data-panel="a11y"><article><h2>Keyboard</h2><table><thead><tr><th>Keys</th><th>Behavior</th></tr></thead><tbody>${definition.keyboardInteractions.map((item) => `<tr><th><kbd>${item.keys}</kbd></th><td>${item.action}</td></tr>`).join('')}</tbody></table></article><article class="accessibility-panel"><h2>Accessibility contract</h2><dl><dt>Pattern and roles</dt><dd>${definition.accessibility.roles}</dd><dt>Accessible name</dt><dd>${definition.accessibility.accessibleName}</dd><dt>ARIA state</dt><dd>${definition.accessibility.ariaState}</dd><dt>Relationships</dt><dd>${definition.accessibility.relationships}</dd><dt>Focus entry</dt><dd>${definition.accessibility.focusEntry}</dd><dt>Focus movement</dt><dd>${definition.accessibility.focusMovement}</dd><dt>Focus exit</dt><dd>${definition.accessibility.focusExit}</dd><dt>Screen reader notes</dt><dd>${definition.accessibility.screenReader}</dd><dt>Consumer responsibilities</dt><dd>${definition.accessibility.consumerResponsibilities}</dd><dt>Limitations</dt><dd>${definition.accessibility.limitations}</dd></dl><ul>${definition.accessibilityNotes.map((note) => `<li>${note}</li>`).join('')}</ul></article></section>
     <section><h2>Integration and cleanup</h2><p>Create the controller during mount, subscribe once, bind consumer DOM after rendering, and call both returned cleanup functions and <code>destroy()</code> during unmount. A second destroy is always safe; commands after destroy are no-ops.</p></section>
@@ -456,7 +459,7 @@ const renderArticle = (path: string): void => {
     <section class="prose"><h2>Contract</h2>
       <ul>${article.principles.map((principle) => `<li>${principle}</li>`).join('')}</ul>
       <h2>Integration lifecycle</h2>
-      <pre><code>const controller = createDisclosure();
+      <pre tabindex="0"><code>const controller = createDisclosure();
 const unsubscribe = controller.subscribe(render);
 
 // framework unmount

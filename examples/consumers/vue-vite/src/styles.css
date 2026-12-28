@@ -163,6 +163,7 @@
   .field input {
     width: 100%;
     min-height: 3rem;
+    border-color: #727d92;
     padding: 0.7rem 0.85rem;
     color: inherit;
     background: #fff;
@@ -260,7 +261,7 @@
   }
 
   .secondary {
-    border-color: #b5bdd0;
+    border-color: #727d92;
     color: #2f3a50;
     background: #fff;
   }
@@ -423,6 +424,10 @@
     color: #bac2d7;
   }
 
+  .kicker {
+    color: #aab8ff;
+  }
+
   .card,
   .field input,
   .listbox,
@@ -441,6 +446,11 @@
   .icon-button {
     color: #edf0fb;
     background: #292f43;
+  }
+
+  .field input,
+  .secondary {
+    border-color: #8792aa;
   }
 
   .secondary:hover,

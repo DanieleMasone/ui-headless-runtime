@@ -336,10 +336,33 @@ export function createToast(options: ToastOptions = {}): ToastController {
     resume,
     bindPause(id, element) {
       if (!host.alive()) return () => undefined;
+      let hovered = false;
+      let focused = false;
+      let pausedByBinding = false;
+      const syncPause = (): void => {
+        if (hovered || focused) {
+          if (!state.get().find((toast) => toast.id === id)?.paused) {
+            pausedByBinding = true;
+            pause(id);
+          }
+        } else if (pausedByBinding) {
+          pausedByBinding = false;
+          resume(id);
+        }
+      };
       const cleanups = [
-        listen<PointerEvent>(element, 'pointerenter', () => pause(id)),
-        listen<PointerEvent>(element, 'pointerleave', () => resume(id)),
-        listen<FocusEvent>(element, 'focusin', () => pause(id)),
+        listen<PointerEvent>(element, 'pointerenter', () => {
+          hovered = true;
+          syncPause();
+        }),
+        listen<PointerEvent>(element, 'pointerleave', () => {
+          hovered = false;
+          syncPause();
+        }),
+        listen<FocusEvent>(element, 'focusin', () => {
+          focused = true;
+          syncPause();
+        }),
         listen<FocusEvent>(element, 'focusout', (event) => {
           const related = event.relatedTarget;
           if (
@@ -349,7 +372,8 @@ export function createToast(options: ToastOptions = {}): ToastController {
             element.contains(related as Node)
           )
             return;
-          resume(id);
+          focused = false;
+          syncPause();
         }),
       ];
       return host.resources.add(() => cleanups.splice(0).forEach((cleanup) => cleanup()));

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { componentCatalog } from '../../metadata/components';
+import { selectScenario } from '../demo-helpers';
 
 const analyze = async (page: Page) => {
   const result = await new AxeBuilder({ page }).analyze();
@@ -161,6 +162,8 @@ test('generated documentation critical pages pass axe with coherent headings', a
     'docs/guide/',
     'docs/guide/getting-started.html',
     'docs/guide/accessibility.html',
+    'docs/guide/consumer-examples.html',
+    'docs/404.html',
     'docs/components/dialog.html',
     'docs/architecture/overview.html',
     'docs/accessibility/demo-conformance.html',
@@ -314,4 +317,249 @@ test('Disabled composite items are exposed and skipped by keyboard navigation', 
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowDown');
   await expect(listbox).toHaveAttribute('aria-activedescendant', 'oslo');
+});
+
+test('nested modal and submenu expose active relationships and restore focus', async ({ page }) => {
+  await page.goto('./#/components/dialog');
+  await selectScenario(page, 'nested');
+  await page.getByRole('button', { name: 'Open dialog' }).click();
+  const opener = page.getByRole('button', { name: 'Open nested dialog' });
+  await opener.click();
+  const nested = page.getByRole('dialog', { name: 'Nested confirmation' });
+  await expect(nested.getByRole('button', { name: 'Close nested dialog' })).toBeFocused();
+  await analyze(page);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Open dialog' })).toBeFocused();
+
+  await page.goto('./#/components/dropdown-menu');
+  await selectScenario(page, 'submenu');
+  await page.getByRole('button', { name: 'Open actions' }).click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  const submenu = page.getByRole('menu', { name: 'Duplicate actions' });
+  await expect(submenu.getByRole('menuitem', { name: 'Duplicate in this project' })).toBeFocused();
+  await analyze(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect(submenu).toBeHidden();
+  await expect(page.getByRole('menuitem', { name: 'Duplicate', exact: true })).toBeFocused();
+});
+
+test('combobox exposes loading, results and empty states without committing IME input', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('./#/components/combobox');
+  await selectScenario(page, 'async');
+  const input = page.getByRole('combobox', { name: 'Assign owner' });
+  await expect(input).toHaveAttribute('aria-autocomplete', 'list');
+  await input.focus();
+  await input.evaluate((field: HTMLInputElement) => {
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    field.value = 'Ada Lovelace';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', isComposing: true }),
+    );
+  });
+  await expect(input).toHaveValue('Ada Lovelace');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await input.dispatchEvent('compositionend', { data: 'Ada Lovelace' });
+  const status = page.locator('.example-stage').getByRole('status');
+  await expect(status).toHaveText('Loading suggestions…');
+  await expect(page.getByRole('listbox', { name: 'Owner suggestions' })).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await input.press('Enter');
+  await expect(input).toHaveValue('Ada Lovelace');
+  await page.clock.fastForward(20);
+  const result = page.getByRole('option', { name: 'Ada Lovelace (remote)' });
+  await expect(result).toBeVisible();
+  await expect(input).toHaveAttribute('aria-activedescendant', 'remote-owner');
+  await analyze(page);
+  await result.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('Ada Lovelace (remote)');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+
+  await selectScenario(page, 'empty');
+  await input.fill('Unavailable');
+  await expect(status).toHaveText('No matching owners.');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await analyze(page);
+});
+
+test.describe('touch interaction', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  test('a tap opens navigation and exposes the tooltip without hover', async ({ page }) => {
+    await page.goto('./#/components/tooltip');
+    await page.getByRole('button', { name: 'Open navigation' }).tap();
+    const navigation = page.getByRole('dialog', { name: 'Site navigation' });
+    await expect(navigation).toBeVisible();
+    await navigation.getByRole('button', { name: 'Close navigation' }).tap();
+    await expect(navigation).toBeHidden();
+    const trigger = page.getByRole('button', { name: 'Inspect deployment status' });
+    await trigger.tap();
+    await expect(page.getByRole('tooltip')).toBeVisible();
+    await expect(trigger).toHaveAccessibleDescription('Last successful deployment: 14 minutes ago');
+    await page.getByLabel('Scenario').tap();
+    await expect(page.getByRole('tooltip')).toBeHidden();
+  });
+});
+
+test('toast focus and announcement nodes survive pause and queue promotion', async ({ page }) => {
+  await page.goto('./#/components/toast');
+  const stage = page.locator('.example-stage');
+  await stage.getByRole('button', { name: 'Create priority queue' }).click();
+  const alert = stage.getByRole('alert');
+  const status = stage.getByRole('status');
+  await expect(alert).toHaveText('Deployment failed');
+  await expect(status).toHaveText('Review requested');
+  const dismiss = stage.getByRole('button', { name: 'Dismiss Deployment failed' });
+  const original = await dismiss.elementHandle();
+  if (!original) throw new Error('Missing dismiss button');
+  await dismiss.focus();
+  await expect(dismiss).toBeFocused();
+  await expect(status).toHaveText('Review requested');
+  await expect(alert).toHaveText('Deployment failed');
+  expect(await original.evaluate((node) => node.isConnected)).toBe(true);
+  await analyze(page);
+  await page.keyboard.press('Enter');
+  await expect(stage.getByRole('button', { name: 'Dismiss Review requested' })).toBeFocused();
+  await expect(status).toHaveText('Background sync');
+  await expect(stage.getByRole('button', { name: 'Dismiss Background sync' })).toBeVisible();
+});
+
+test('generated API and coverage pages support keyboard navigation and named controls', async ({
+  page,
+}) => {
+  await expectDocumentationPagesAccessible(page, [
+    'api/',
+    'api/functions/createDialog.html',
+    'coverage/',
+    'coverage/components/tooltip.ts.html',
+  ]);
+  await page.goto('./api/functions/createDialog.html');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to API content' });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Search the docs' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.goto('./coverage/');
+  const filter = page.getByRole('searchbox', { name: 'Filter:' });
+  await filter.fill('components');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await filter.fill('');
+  const sort = page.getByRole('button', { name: 'Lines', exact: true });
+  await sort.focus();
+  await page.keyboard.press('Enter');
+  const column = page.getByRole('columnheader', { name: 'Lines', exact: true });
+  await expect(column).toHaveAttribute('aria-sort', 'descending');
+  await page.keyboard.press('Space');
+  await expect(column).toHaveAttribute('aria-sort', 'ascending');
+});
+
+test('dark API pages distinguish inline links at narrow widths', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectDocumentationPagesAccessible(page, ['api/', 'api/functions/createDialog.html']);
+  await expect(page.getByRole('link', { name: 'TypeDoc', exact: true })).toHaveCSS(
+    'text-decoration-line',
+    'underline',
+  );
+});
+
+test('system themes match explicit themes and control boundaries contrast with adjacent surfaces', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/components/combobox');
+  const theme = page.getByLabel('Theme');
+  const controls = page.locator(
+    '.search-trigger, .theme-control select, .scenario-select, .example-stage input',
+  );
+  await expect(controls).toHaveCount(4);
+  const measure = () =>
+    controls.evaluateAll((elements) => {
+      const luminance = (color: string) => {
+        const channels = (color.match(/\d+/gu) ?? []).slice(0, 3).map((part) => {
+          const value = Number(part) / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        const [red, green, blue] = channels;
+        if (red === undefined || green === undefined || blue === undefined) {
+          throw new Error(`Expected a computed RGB color, received ${color}`);
+        }
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      const contrast = (a: string, b: string) => {
+        const values = [luminance(a), luminance(b)];
+        return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+      };
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const tokens = [
+        'text',
+        'text-muted',
+        'surface',
+        'surface-subtle',
+        'border-strong',
+        'accent',
+        'focus',
+        'success',
+        'warning',
+        'danger',
+      ] as const;
+      const colors = Object.fromEntries(
+        tokens.map((token) => {
+          probe.style.color = 'var(--' + token + ')';
+          return [token, getComputedStyle(probe).color];
+        }),
+      );
+      const focus = colors.focus;
+      if (!focus) throw new Error('Missing focus color');
+      probe.remove();
+      const boundaries = elements.map((control) => {
+        const style = getComputedStyle(control);
+        let parent = control.parentElement;
+        if (!parent) throw new Error('Missing adjacent control surface');
+        while (
+          getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+          parent.parentElement
+        )
+          parent = parent.parentElement;
+        const outside = getComputedStyle(parent).backgroundColor;
+        return {
+          outside: contrast(style.borderColor, outside),
+          inside: contrast(style.borderColor, style.backgroundColor),
+          focus: contrast(focus, outside),
+        };
+      });
+      return { colors, boundaries };
+    });
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await theme.selectOption(scheme);
+    const explicit = await measure();
+    await theme.selectOption('system');
+    expect(await measure()).toEqual(explicit);
+    for (const boundary of explicit.boundaries) {
+      expect(boundary.inside).toBeGreaterThanOrEqual(3);
+      expect(boundary.outside).toBeGreaterThanOrEqual(3);
+      expect(boundary.focus).toBeGreaterThanOrEqual(3);
+    }
+    await analyze(page);
+  }
+  await page.emulateMedia({ contrast: 'more' });
+  await expect(page.getByRole('combobox', { name: 'Assign owner' })).toHaveCSS(
+    'border-top-width',
+    '2px',
+  );
 });

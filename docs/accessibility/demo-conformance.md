@@ -44,7 +44,7 @@ Consumers must test the final rendered experience with its real content, styles,
 
 ## Automated checks
 
-The repository uses complementary checks rather than treating a single scanner as proof of conformance:
+The repository combines automated scans with explicit behavioral checks.
 
 - Axe checks for the demo shell, component examples in initial and active states, and representative generated documentation pages, including the React, Vue, and Angular recipes.
 - Playwright keyboard and focus assertions for navigation, dialogs, composite widgets, search, mobile controls, focus trapping, and focus restoration.
@@ -52,39 +52,39 @@ The repository uses complementary checks rather than treating a single scanner a
 - Static documentation and Pages-artifact checks for required routes, generated HTML links, the configured base path, localhost references, raw Markdown links, and workspace source-path leaks.
 - Real-browser integration coverage for focus, keyboard, pointer, bubbling, composed paths, overlay stacking, and cleanup.
 
+The standalone React, Angular, and Vue examples were also checked in Chromium against npm 1.0.0. They are separate applications outside the published Pages artifact.
+
 The relevant local gates are `npm run test:acceptance`, `npm run docs:check`, and `npm run site:check`. The CI workflow runs those checks against the production Pages artifact before deployment.
 
 ## Manual review checklist
 
-Review version: **2026-07-11**. Status values are `tested`, `not applicable`, `consumer responsibility`, and `pending`.
+Review version **2026-12-28**. The status applies to the evidence in each row. Verified checks cover the stated cases. Partial checks have outstanding scenarios.
 
-| Area                                    | WCAG 2.2 criteria                     | Status                    | Review evidence or boundary                                                                                                                               |
-| --------------------------------------- | ------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keyboard operation and no traps         | 2.1.1, 2.1.2                          | `tested`                  | Demo navigation, search, overlays, and composite widgets are exercised with keyboard and focus assertions.                                                |
-| Focus order and visible focus           | 2.4.3, 2.4.7, 2.4.11                  | `tested`                  | Skip navigation, route focus, modal containment/restoration, and visible focus styles are reviewed in light, dark, and forced-colors modes.               |
-| Headings, landmarks, and navigation     | 1.3.1, 2.4.1, 2.4.5, 2.4.6            | `tested`                  | Demo and representative documentation pages expose a main landmark, one page heading, labelled navigation, and bypass links.                              |
-| Names, roles, states, and relationships | 1.3.1, 4.1.2                          | `tested`                  | Axe and explicit role/ARIA assertions cover the shell, search, drawer, and component examples.                                                            |
-| Contrast and non-text contrast          | 1.4.3, 1.4.11                         | `tested`                  | Maintained theme tokens, focus indicators, controls, and active states are checked automatically where detectable and reviewed in forced colors.          |
-| Reflow and text spacing                 | 1.4.10, 1.4.12                        | `tested`                  | Critical demo and documentation routes, including framework recipes, are reviewed at 320 CSS pixels; long code and tables scroll within their own region. |
-| Pointer target size                     | 2.5.8                                 | `tested`                  | Primary shell, mobile navigation, search, theme, and laboratory controls meet the maintained minimum target sizing or spacing exception.                  |
-| Status messages                         | 4.1.3                                 | `tested`                  | Scenario changes, source copy, and log clearing use concise status regions; the complete event history is not an `aria-live` region.                      |
-| Dragging movements                      | 2.5.7                                 | `not applicable`          | The published site has no drag-only interaction.                                                                                                          |
-| Authentication                          | 3.3.8                                 | `not applicable`          | The published site has no authentication flow.                                                                                                            |
-| Consumer-rendered products              | All applicable criteria               | `consumer responsibility` | The runtime does not control final consumer markup, content, styling, or product context.                                                                 |
-| Extended screen-reader/device matrix    | Assistive-technology interoperability | `pending`                 | The maintained automated browser matrix is broader than the documented manual screen-reader/device matrix; see Known limitations.                         |
+| Area                             | WCAG 2.2 criteria                     | Status               | Review evidence or boundary                                                                                                                                                                                                                                                       |
+| -------------------------------- | ------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keyboard access and focus        | 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11    | `partially verified` | Tests cover keyboard search, mobile panels, nested dialogs, submenu dismissal, focus restoration, and visibility of the mobile search field. Full keyboard traversal of every generated page remains open.                                                                        |
+| Headings and landmarks           | 1.3.1, 2.4.1, 2.4.5, 2.4.6            | `verified`           | The production demo, documentation, API, and coverage pages were scanned for headings and landmarks. Keyboard checks exercise skip navigation in the demo and API.                                                                                                                |
+| Names, roles, and relationships  | 1.3.1, 4.1.2                          | `partially verified` | Axe and DOM assertions cover the shell, component laboratories, and generated pages. Tests check active descendants, disabled items, tab orientation, and the combobox's list autocomplete contract.                                                                              |
+| Hover and focus content          | 1.4.13                                | `verified`           | The tooltip stays visible when the pointer enters its text. Escape dismisses it while the trigger retains focus.                                                                                                                                                                  |
+| Contrast and use of color        | 1.4.1, 1.4.3, 1.4.11                  | `partially verified` | Computed colors for the search button, theme and scenario selects, and editable input meet 3:1 for the identifying boundary against both adjacent surfaces. Tests compare explicit and system themes, including warning and danger. Decorative borders serve a different purpose. |
+| Reflow and spacing               | 1.4.4, 1.4.10, 1.4.12                 | `partially verified` | Tests cover 320 CSS pixels, contained code and table scrolling, and text-spacing overrides on the dialog and accessibility guide. Manual zoom and additional layouts remain open.                                                                                                 |
+| Pointer targets                  | 2.5.8                                 | `partially verified` | Primary navigation and laboratory controls have size checks. Inline links and spacing exceptions require review in context.                                                                                                                                                       |
+| Status messages                  | 4.1.3                                 | `partially verified` | Tests check loading, empty results, persistent toast announcement nodes, and focus during queue promotion. Spoken output requires assistive technology.                                                                                                                           |
+| Dragging movements               | 2.5.7                                 | `not applicable`     | The site has no drag-only interaction.                                                                                                                                                                                                                                            |
+| Authentication                   | 3.3.8                                 | `not applicable`     | The site has no authentication flow.                                                                                                                                                                                                                                              |
+| Consumer-rendered products       | All applicable criteria               | `consumer-owned`     | Applications own final markup, labels, styling, content, and product-level testing.                                                                                                                                                                                               |
+| Screen readers and touch devices | Assistive-technology interoperability | `pending`            | Named screen-reader combinations, physical touch devices, and operating-system high-contrast settings await manual testing.                                                                                                                                                       |
 
 ## Known limitations
 
 - The project has not undergone an independent third-party WCAG certification audit.
 - Axe cannot detect every focus, reading-order, content-quality, target-size, or assistive-technology issue; explicit assertions and manual review remain necessary.
 - The automated cross-browser matrix uses Chromium, Firefox, and WebKit, while the accessibility project uses Chromium. An exhaustive named screen-reader, browser, operating-system, and touch-device matrix is still pending.
-- TypeDoc and coverage pages are generated by upstream tools. This project verifies their required routes, links, reflow, and representative accessibility behavior but does not control every upstream HTML implementation detail.
+- The Pages build adapts TypeDoc and coverage HTML. Changes to upstream templates can affect those adaptations. Representative keyboard checks cover search, filtering, and sorting.
 - New scenarios, documentation plugins, theme changes, or browser behavior can change the result and require this checklist to be reviewed again.
 
 Report an accessibility defect through the GitHub issue tracker with the affected URL, browser, assistive technology, input method, viewport, color preference, and a minimal reproduction.
 
 ## Badge policy
 
-The README may display a **demo a11y checked** badge only while the conformance page, automated accessibility tests, responsive assertions, and static Pages checks remain versioned and enforced in CI. The badge links to this page.
-
-The project does not use a generic "WCAG compliant library" badge. Accessibility behavior in the runtime supports accessible implementations, but final consumer conformance remains the consumer's responsibility.
+README badges report dynamic project status. The accessibility review lives on this page. The project uses no static accessibility score or WCAG compliance badge.

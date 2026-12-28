@@ -1,5 +1,6 @@
 import { access, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
+import { improveApi, improveCoverage } from './generated-reports.mjs';
 import { requiredPublicSitePaths } from './public-site-paths.mjs';
 import { assertInsideWorkspace, basePath, root } from './shared.mjs';
 
@@ -42,19 +43,47 @@ const walkHtml = async (directory, files = []) => {
   return files;
 };
 
-const injectStyle = async (directory, id, css) => {
-  for (const file of await walkHtml(directory)) {
-    const html = await readFile(file, 'utf8');
-    if (html.includes(`id="${id}"`)) continue;
-    await writeFile(file, html.replace('</head>', `<style id="${id}">${css}</style></head>`));
+for (const [directory, improve] of [
+  ['api', improveApi],
+  ['coverage', improveCoverage],
+]) {
+  for (const file of await walkHtml(resolve(site, directory))) {
+    await writeFile(file, improve(await readFile(file, 'utf8')));
   }
-};
+}
 
-await injectStyle(
-  resolve(site, 'coverage'),
-  'uhr-coverage-overflow-fix',
-  'html,body,.wrapper{max-width:100%}.pad1{max-width:100%;box-sizing:border-box;overflow-x:auto}.coverage-summary{min-width:56rem}pre{max-width:100%;overflow-x:auto}',
-);
+// Istanbul installs its sorting handlers on load. Reflect their resulting state on the column.
+for (const directory of ['coverage', 'coverage/lcov-report']) {
+  const sorter = resolve(site, directory, 'sorter.js');
+  await writeFile(
+    sorter,
+    (await readFile(sorter, 'utf8')) +
+      `
+window.addEventListener('load', () => {
+  const table = document.querySelector('.coverage-summary');
+  if (!table) return;
+  const updateSort = () => {
+    for (const heading of table.querySelectorAll('th')) {
+      if (heading.classList.contains('sorted')) heading.setAttribute('aria-sort', 'ascending');
+      else if (heading.classList.contains('sorted-desc')) heading.setAttribute('aria-sort', 'descending');
+      else heading.removeAttribute('aria-sort');
+    }
+  };
+  table.addEventListener('click', updateSort);
+  updateSort();
+});
+`,
+  );
+  const shortcuts = resolve(site, directory, 'block-navigation.js');
+  const navigation = await readFile(shortcuts, 'utf8');
+  await writeFile(
+    shortcuts,
+    navigation.replace(
+      "window.addEventListener('keydown', jumpToCode);",
+      "document.querySelector('table').parentElement.addEventListener('keydown', jumpToCode);",
+    ),
+  );
+}
 
 await cp(resolve(site, 'index.html'), resolve(site, '404.html'));
 await writeFile(resolve(site, '.nojekyll'), '');

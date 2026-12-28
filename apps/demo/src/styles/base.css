@@ -24,6 +24,8 @@ a:hover {
 button,
 input,
 select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
@@ -33,6 +35,12 @@ select {
 button {
   min-block-size: 2.5rem;
   padding: var(--space-2) var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
 }
 
 input,

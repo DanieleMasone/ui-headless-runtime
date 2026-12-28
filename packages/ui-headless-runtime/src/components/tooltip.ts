@@ -101,7 +101,8 @@ export function createTooltip(options: TooltipOptions = {}): TooltipController {
     if (destroyed) return;
     clearTimer();
     const run = () => {
-      activeScopes.get(scope)?.();
+      const previous = activeScopes.get(scope);
+      if (previous !== close) previous?.();
       activeScopes.set(scope, close);
       overlay.open(event ? { reason, event } : { reason });
     };
@@ -132,18 +133,43 @@ export function createTooltip(options: TooltipOptions = {}): TooltipController {
       binding.dispose();
       const scope = createDisposableScope();
       binding = scope;
+      let hovered = false;
+      let focused = false;
+      scope.add(clearTimer);
       scope.add(overlay.bind({ trigger, anchor: trigger, content }));
+      const leave = (event: PointerEvent): void => {
+        if (event.pointerType === 'touch') return;
+        hovered = false;
+        if (!focused) scheduleClose('hover', event);
+      };
       scope.add(
         listen<PointerEvent>(trigger, 'pointerenter', (event) => {
-          if (event.pointerType !== 'touch') scheduleOpen('hover', event);
+          if (event.pointerType === 'touch') return;
+          hovered = true;
+          if (current.open) clearTimer();
+          else scheduleOpen('hover', event);
+        }),
+      );
+      scope.add(listen<PointerEvent>(trigger, 'pointerleave', leave));
+      scope.add(
+        listen<PointerEvent>(content, 'pointerenter', (event) => {
+          if (event.pointerType === 'touch' || !current.open) return;
+          hovered = true;
+          clearTimer();
+        }),
+      );
+      scope.add(listen<PointerEvent>(content, 'pointerleave', leave));
+      scope.add(
+        listen<FocusEvent>(trigger, 'focusin', (event) => {
+          focused = true;
+          scheduleOpen('focus', event);
         }),
       );
       scope.add(
-        listen<PointerEvent>(trigger, 'pointerleave', (event) => scheduleClose('hover', event)),
-      );
-      scope.add(listen<FocusEvent>(trigger, 'focusin', (event) => scheduleOpen('focus', event)));
-      scope.add(
-        listen<FocusEvent>(trigger, 'focusout', (event) => scheduleClose('focus-out', event)),
+        listen<FocusEvent>(trigger, 'focusout', (event) => {
+          focused = false;
+          if (!hovered) scheduleClose('focus-out', event);
+        }),
       );
       return () => scope.dispose();
     },

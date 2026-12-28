@@ -1,6 +1,7 @@
 import type { CollectionItem } from '../collections/collection';
 import { createControllerHost } from '../core/host';
 import { createTimeoutManager } from '../core/timers';
+import { focusById } from '../focus/focus';
 import type {
   ChangeDetails,
   ControllableValueOptions,
@@ -151,17 +152,26 @@ export function createNavigationMenu(
     const openId = state.get();
     return isOpenableItem(itemFor(openId)) ? openId : null;
   };
-  const refreshBindingBranches = (openId = effectiveOpenId()): void => {
+  const refreshBindingBranches = (openId = effectiveOpenId(), preview = false): void => {
     if (!activeBinding) return;
     const branches = new Set([...activeBinding.explicitBranches, ...itemElements.values()]);
     activeBinding.branches.splice(0, activeBinding.branches.length, ...branches);
     const activeElement = openId ? itemElements.get(openId) : undefined;
     activeBinding.release?.();
-    activeBinding.release = menu.bind({
+    const elements = {
       ...activeBinding.elements,
       ...(activeElement ? { trigger: activeElement, anchor: activeElement } : {}),
       branches: activeBinding.branches,
-    });
+    };
+    // A hover preview uses the trigger as its anchor but preserves the previous focus target.
+    if (
+      preview &&
+      elements.trigger &&
+      !elements.trigger.contains(elements.trigger.ownerDocument.activeElement)
+    ) {
+      delete elements.trigger;
+    }
+    activeBinding.release = menu.bind(elements);
   };
   const sync = (): void => {
     const menuSnapshot = menu.getSnapshot();
@@ -193,18 +203,25 @@ export function createNavigationMenu(
       disclosures.get(previousId)?.collapse({ reason: 'programmatic' });
     if (nextOpenId) {
       disclosures.get(nextOpenId)?.expand({ reason: 'programmatic' });
-      refreshBindingBranches(nextOpenId);
+      refreshBindingBranches(nextOpenId, changeDetails?.reason === 'pointer');
       menu.open({
         reason: changeDetails?.reason === 'keyboard' ? 'keyboard' : 'trigger',
         ...(changeDetails?.event ? { event: changeDetails.event } : {}),
       });
       menu.setActive(nextOpenId);
+      // Hover previews must leave keyboard focus where the user placed it.
+      if (changeDetails?.reason !== 'pointer') focusById(itemElements, nextOpenId);
     } else {
+      const reason = changeDetails?.reason;
+      const content = activeBinding?.elements.content;
+      const active = content?.ownerDocument.activeElement;
+      const focusInside =
+        content?.contains(active ?? null) ||
+        [...itemElements.values()].some((element) => element.contains(active ?? null));
+      const keepFocus =
+        reason === 'focus-out' || reason === 'pointer' || (reason === 'keyboard' && !focusInside);
       closeMenu({
-        reason:
-          changeDetails?.reason === 'outside-pointer' || changeDetails?.reason === 'focus-out'
-            ? changeDetails.reason
-            : 'programmatic',
+        reason: reason === 'outside-pointer' ? reason : keepFocus ? 'focus-out' : 'programmatic',
         ...(changeDetails?.event ? { event: changeDetails.event } : {}),
       });
       refreshBindingBranches(null);
@@ -280,6 +297,7 @@ export function createNavigationMenu(
         if (next.hasContent) change(next.id, { reason: 'keyboard', event });
         else if (change(null, { reason: 'keyboard', event })) {
           menu.setActive(next.id);
+          focusById(itemElements, next.id);
         }
       }
       return;
@@ -292,23 +310,26 @@ export function createNavigationMenu(
     const activeId = menu.getSnapshot().activeId;
     if (opensFromTrigger && activeId && itemFor(activeId)?.hasContent) {
       change(activeId, { reason: 'keyboard', event });
+    } else if (activeId && activeId !== itemId) {
+      focusById(itemElements, activeId);
     }
   };
   host.resources.add(menu.subscribe(sync));
   host.resources.add(
     menu.on('beforeClose', (event) => {
       if (bypassMenuBeforeClose || state.get() === null) return;
-      event.preventDefault();
       const reason: NavigationMenuReason =
         event.detail.details.reason === 'escape-key'
           ? 'keyboard'
           : event.detail.details.reason === 'focus-out'
             ? 'focus-out'
             : 'outside-pointer';
-      change(null, {
+      // The menu is already closing. Only veto that transition if navigation rejected it.
+      const accepted = change(null, {
         reason,
         ...(event.detail.details.event ? { event: event.detail.details.event } : {}),
       });
+      if (!accepted) event.preventDefault();
     }),
   );
   host.resources.add(clearTimer);
@@ -337,7 +358,7 @@ export function createNavigationMenu(
       if (element) itemElements.set(item.id, element);
       else itemElements.delete(item.id);
       refreshBindingBranches();
-      const unregisterMenu = menu.registerItem(item, element);
+      const unregisterMenu = menu.registerItem(item);
       disclosures.get(item.id)?.destroy();
       const disclosure = createDisclosure({
         defaultValue: state.get() === item.id,

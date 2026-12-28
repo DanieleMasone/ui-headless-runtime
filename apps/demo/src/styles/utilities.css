@@ -2,6 +2,15 @@
   display: none;
 }
 
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   a,
   button,
@@ -34,5 +43,10 @@
   .button.primary,
   .brand > span {
     border: 1px solid ButtonText;
+  }
+
+  [role='option'][data-active='true'],
+  [role='tab'][aria-selected='true'] {
+    border-color: Highlight;
   }
 }

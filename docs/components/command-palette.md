@@ -69,7 +69,7 @@ Uncontrolled palettes own open state, query, active item, and filtered command l
 
 ## ARIA contract
 
-- Use Dialog metadata plus active option state for results; disabled commands must remain announced correctly.
+- Label the dialog and the search input separately. For an editable combobox, expose an identified listbox and an active descendant only while its option is visible. Announce disabled commands and empty results.
 
 ## Keyboard interaction
 
