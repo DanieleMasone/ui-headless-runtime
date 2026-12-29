@@ -11,17 +11,17 @@
     "npm": ">=11.5.1"
   },
   "dependencies": {
-    "@angular/common": "21.2.18",
-    "@angular/compiler": "21.2.18",
-    "@angular/core": "21.2.18",
-    "@angular/platform-browser": "21.2.18",
+    "@angular/common": "21.2.28",
+    "@angular/compiler": "21.2.28",
+    "@angular/core": "21.2.28",
+    "@angular/platform-browser": "21.2.28",
     "rxjs": "7.8.2",
     "ui-headless-runtime": "^1.0.0"
   },
   "devDependencies": {
-    "@angular/build": "21.2.18",
-    "@angular/cli": "21.2.18",
-    "@angular/compiler-cli": "21.2.18",
+    "@angular/build": "21.2.34",
+    "@angular/cli": "21.2.34",
+    "@angular/compiler-cli": "21.2.28",
     "typescript": "5.9.3"
   }
 }

@@ -12,7 +12,9 @@ export function createSnapshotProjection<TSource extends object, TSnapshot exten
   project: (snapshot: Readonly<TSource>) => TSnapshot,
   destroySource = true,
 ): SnapshotProjection<TSnapshot> {
-  const host = createControllerHost<TSnapshot, Record<never, never>>(project(source.getSnapshot()));
+  const host = createControllerHost<TSnapshot, Record<PropertyKey, never>>(
+    project(source.getSnapshot()),
+  );
   const refresh = (): void => {
     if (host.alive()) host.update(project(source.getSnapshot()));
   };

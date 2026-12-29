@@ -23,6 +23,8 @@ Run `npm run format`, `npm run lint`, `npm run unused:check`, and `npm run typec
 
 Dependency version updates are manual. Run `npm outdated` and `npm audit` before each release, quarterly during maintenance, and immediately when a security alert requires action. Dependabot security alerts and the dependency graph remain useful, but version-update PRs are intentionally disabled to avoid noisy grouped toolchain updates. The exact `vitepress@2.0.0-alpha.21` development dependency is a documentation-only prerelease exception. Replace it only with a stable audit-clean release that passes documentation, site, and acceptance gates.
 
+The CodeQL workflow uses Advanced Setup. Before enabling it, check **Settings → Security → Advanced Security → CodeQL analysis**. If Default Setup is active, select **Switch to advanced** and confirm **Disable CodeQL** before merging the workflow. Review findings under **Security → Code scanning**. Run `npm audit` separately in the root and each standalone consumer during dependency maintenance.
+
 ## Public API and docs
 
 Add TSDoc before exporting a symbol. Run `npm run api:check`; when the intended surface changes, run `npm run api:update` once and review the diff. Build TypeDoc with `npm run docs:api`, the static documentation with `npm run docs:site`, and validate it with `npm run docs:check`.

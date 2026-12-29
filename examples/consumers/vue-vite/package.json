@@ -14,12 +14,12 @@
   },
   "dependencies": {
     "ui-headless-runtime": "^1.0.0",
-    "vue": "3.5.40"
+    "vue": "3.5.42"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.0.8",
     "typescript": "6.0.3",
-    "vite": "8.1.5",
+    "vite": "8.1.7",
     "vue-tsc": "3.3.7"
   }
 }

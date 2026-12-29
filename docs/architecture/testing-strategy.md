@@ -13,3 +13,7 @@ The Pages build adapts the generated TypeDoc and Istanbul HTML for headings, lan
 Chromium axe scans complement explicit checks for keyboard focus, active descendants, announcements, and computed contrast. Cross-browser tests exercise native keyboard editing, hover persistence, and mobile search. The [accessibility review record](../accessibility/demo-conformance) tracks the remaining manual checks.
 
 The package smoke test installs the real tarball into an isolated consumer and verifies ESM, CJS, IIFE, declarations, exports, SSR import, and contents.
+
+The separate CodeQL workflow runs the default security queries for JavaScript and TypeScript and for GitHub Actions in parallel. It runs on pushes and pull requests targeting `main` and on manual dispatch. Both analyses run without installing dependencies or building the project.
+
+CodeQL examines source code and workflows. The CI and release workflows use `npm audit` to check the root dependency tree against published advisories. Each standalone consumer has its own lockfile and is audited separately during dependency maintenance.

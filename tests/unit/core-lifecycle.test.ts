@@ -43,7 +43,7 @@ describe('core lifecycle edge contracts', () => {
 
   it('preserves an already frozen host snapshot and keeps collection cleanup idempotent', () => {
     const initial = Object.freeze({ value: 1 });
-    const host = createControllerHost<typeof initial, Record<never, never>>(initial);
+    const host = createControllerHost<typeof initial, Record<PropertyKey, never>>(initial);
     expect(host.getSnapshot()).toBe(initial);
 
     const collection = createCollection<{ id: string; text: string }>();
