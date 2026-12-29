@@ -130,7 +130,7 @@ function handleInput(event: Event): void {
 }
 
 function handleKeyDown(event: KeyboardEvent): void {
-  // The published 1.0.0 controller also accepts listbox editing keys.
+  // Forward navigation and selection keys while preserving native input editing.
   const { composing, loading, open } = comboboxSnapshot.value;
   if (composing || event.isComposing || (loading && event.key !== 'Escape')) return;
   if (!['ArrowUp', 'ArrowDown', 'Escape'].includes(event.key) && !(open && event.key === 'Enter'))

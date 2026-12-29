@@ -7,9 +7,11 @@ Publishing is triggered only by a published GitHub Release whose tag is `vX.Y.Z`
 `ui-headless-runtime@0.1.0` was published manually as the one-time first public release that created
 the npm package. `ui-headless-runtime@0.1.1` then validated the GitHub Release workflow through npm
 Trusted Publishing OIDC. `ui-headless-runtime@1.0.0` was published through the same workflow as the
-first stable release. Check the current `latest` version with `npm view ui-headless-runtime dist-tags`.
+first stable release. The [v1.0.1 patch](https://github.com/DanieleMasone/ui-headless-runtime/releases/tag/v1.0.1)
+was published through the same workflow. Check the current `latest` version with
+`npm view ui-headless-runtime dist-tags`.
 
-Do not rerun `v0.1.0`, `v0.1.1`, or `v1.0.0` to publish. These npm versions already exist and npm
+Do not rerun `v0.1.0`, `v0.1.1`, `v1.0.0`, or `v1.0.1` to publish. These npm versions already exist and npm
 versions are immutable. Every future release must use the verified GitHub Release workflow and OIDC.
 
 ## npm Trusted Publishing setup
@@ -73,4 +75,4 @@ The following procedure applies to versions after `1.0.0`:
 Versions cannot be overwritten. If publication fails after npm accepts a version, fix forward with
 a new version. If validation fails before npm accepts it, correct the release according to
 repository policy before publishing. Never rerun an existing npm version, including `v0.1.0`,
-`v0.1.1`, or `v1.0.0`.
+`v0.1.1`, `v1.0.0`, or `v1.0.1`.
