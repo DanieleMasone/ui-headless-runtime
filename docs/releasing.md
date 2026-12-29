@@ -7,7 +7,7 @@ Publishing is triggered only by a published GitHub Release whose tag is `vX.Y.Z`
 `ui-headless-runtime@0.1.0` was published manually as the one-time first public release that created
 the npm package. `ui-headless-runtime@0.1.1` then validated the GitHub Release workflow through npm
 Trusted Publishing OIDC. `ui-headless-runtime@1.0.0` was published through the same workflow as the
-first stable release and is the current `latest` version.
+first stable release. Check the current `latest` version with `npm view ui-headless-runtime dist-tags`.
 
 Do not rerun `v0.1.0`, `v0.1.1`, or `v1.0.0` to publish. These npm versions already exist and npm
 versions are immutable. Every future release must use the verified GitHub Release workflow and OIDC.
@@ -42,6 +42,14 @@ LOW and MODERATE development dependency advisories remain visible
 but do not block publication. Outstanding advisories are reviewed
 during manual dependency maintenance.
 
+The release audits cover the root workspaces. The standalone React, Vue, and Angular consumers
+have independent lockfiles and require separate audits. For the `1.0.1` review, all production
+audits returned zero findings. The root development tree reported 11 moderate findings through
+`minimatch` and `semver` in lint and documentation tooling. React and Vue reported zero findings.
+Angular reported 5 high and 13 moderate findings in its development tree, including archive
+processing in `tar` and HTML traversal in `domutils`. These tools process inputs during installation
+and builds. Their risks remain with the standalone example and warrant separate dependency review.
+
 Do not use incompatible global overrides or `npm audit fix --force`
 to bypass dependency compatibility issues.
 
@@ -57,6 +65,10 @@ The following procedure applies to versions after `1.0.0`:
 6. The verification job checks that the release commit matches the tag and is on `main`'s history. It runs the quality and metadata gates, tests the exact tarball, and uploads it with seven days of retention.
 7. The publish job downloads that artifact by ID, checks the tarball's SHA-256 digest, and publishes it using OIDC. Only the publish job can request an OIDC token.
 8. Verify npm contents, dist-tag, provenance, ESM/CJS install, and GitHub Release notes.
+9. After publication, refresh the runtime entry in each standalone consumer lockfile with
+   `npm update ui-headless-runtime --package-lock-only` from its project directory. Keep the
+   `^1.0.0` range, review the lockfile diffs, then run `node scripts/check-npm-lockfiles.mjs`
+   and `npm run examples:verify` from the root.
 
 Versions cannot be overwritten. If publication fails after npm accepts a version, fix forward with
 a new version. If validation fails before npm accepts it, correct the release according to

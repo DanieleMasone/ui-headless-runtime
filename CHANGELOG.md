@@ -2,16 +2,28 @@
 
 All notable changes follow Keep a Changelog structure and semantic versioning.
 
-## Unreleased
+## [1.0.1] - 2026-12-29
+
+### Fixed
+
+- Combobox now preserves text committed by an input method editor (IME) before notifying subscribers. Space, Home, and End retain their native editing behavior. Arrow keys open the list, and Enter can select an option only while the list is open and ready.
+- Command Palette ignores shortcuts and navigation keys during IME composition. Escape during composition no longer dismisses the active overlay.
+- Navigation Menu keeps keyboard focus in place during hover previews, moves focus with keyboard navigation, and cancels pending hover actions on dismissal. Closing a menu preserves focus that has already moved outside it.
+- Tooltip stays visible while the pointer moves between the trigger and the tooltip content or the trigger retains focus. Rebinding clears pending timers and listeners.
+- Toast timers stay paused until both pointer hover and focus have ended.
+- Fixed keyboard and focus behavior in the demo, including mobile search, and improved accessible names, contrast, and responsive layouts across the demo and guide.
 
 ### Added
 
 - Added isolated, build-verified React, Vue, and Angular consumers that install the published package from npm.
 - Added an independent consumer-example verification command and path-scoped GitHub Actions workflow.
+- Added CodeQL analysis for JavaScript and TypeScript and for GitHub Actions, plus browser regression tests for keyboard, focus, and IME behavior.
 
 ### Changed
 
-- Updated framework integration and release documentation for the published `1.0.0` baseline.
+- Updated component contracts, accessibility guidance, and framework integration examples. The package-root API remains compatible with `1.0.0`.
+- Hardened CI and release verification with public npm lockfile checks, separate verification and publishing jobs, and a SHA-256 check of the tested tarball before OIDC publishing.
+- Updated development tooling and transitive dependencies. The library retains zero runtime dependencies and ships no CSS.
 
 ## [1.0.0] - 2026-07-13
 

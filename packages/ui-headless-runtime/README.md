@@ -4,6 +4,9 @@ Framework-agnostic, accessible TypeScript controllers for Dialog, Popover, Menu,
 Context Menu, Tooltip, Accordion, Tabs, Disclosure, Toast, Command Palette, Listbox, Combobox,
 Tree View, Navigation Menu, and Collapsible.
 
+Version `1.0.1` fixes keyboard and IME handling in Combobox and Command Palette, focus management
+in Navigation Menu, and overlapping hover and focus interactions in Tooltip and Toast.
+
 ```sh
 npm install ui-headless-runtime
 ```

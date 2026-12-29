@@ -112,6 +112,9 @@ Useful commands are documented in [CONTRIBUTING.md](CONTRIBUTING.md). Generated 
 
 ## Release
 
+Version `1.0.1` fixes keyboard navigation, focus handling, and IME input while preserving the
+stable public API. See the [changelog](CHANGELOG.md) for component details.
+
 Version `0.1.0` was the one-time manual package creation release. Version `0.1.1` validated the
 GitHub Release and npm Trusted Publishing OIDC pipeline, and `1.0.0` was published through that
 verified path as the first stable release. These immutable versions must not be rerun. Future
